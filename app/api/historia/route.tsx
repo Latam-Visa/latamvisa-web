@@ -1,7 +1,16 @@
 import { ImageResponse } from 'next/og';
 import { NextRequest } from 'next/server';
+import sharp from 'sharp';
 
-export const runtime = 'edge';
+// Node (no edge): sharp convierte a JPEG, el formato que pide la API de Instagram.
+export const runtime = 'nodejs';
+export const maxDuration = 30;
+
+async function asset(url: string) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Plantilla no disponible: ${r.status} ${url.split('/').pop()}`);
+  return r.arrayBuffer();
+}
 
 const LINEAS = {
   latam_visa: {
@@ -50,20 +59,22 @@ export async function GET(req: NextRequest) {
   if (!titulo) return new Response('Missing titulo', { status: 400 });
 
   const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/contenido-social/plantillas`;
-  const [display, body] = await Promise.all([
-    fetch(`${base}/fuente-display`).then((r) => r.arrayBuffer()),
-    fetch(`${base}/fuente-body`).then((r) => r.arrayBuffer()),
+  const [display, body, fondo] = await Promise.all([
+    asset(`${base}/fuente-display`),
+    asset(`${base}/fuente-body`),
+    asset(`${base}/${cfg.bg}`),
   ]);
+  const fondoSrc = `data:image/png;base64,${Buffer.from(fondo).toString('base64')}`;
 
   const words = parseWords(titulo);
   const len = titulo.replace(/\*/g, '').length;
   const size = len <= 40 ? 62 : len <= 70 ? 54 : len <= 100 ? 46 : 40;
   const gap = '0.28em';
 
-  return new ImageResponse(
+  const png = new ImageResponse(
     (
       <div style={{ width: 1080, height: 1920, display: 'flex', position: 'relative', fontFamily: 'Body' }}>
-        <img src={`${base}/${cfg.bg}`} width={1080} height={1920} style={{ position: 'absolute', top: 0, left: 0 }} />
+        <img src={fondoSrc} width={1080} height={1920} style={{ position: 'absolute', top: 0, left: 0 }} />
 
         <div style={{
           position: 'absolute', top: cfg.zonaTop, left: 110, width: 860, height: cfg.zonaHeight,
@@ -122,7 +133,21 @@ export async function GET(req: NextRequest) {
         { name: 'Display', data: display, weight: 700, style: 'normal' },
         { name: 'Body', data: body, weight: 600, style: 'normal' },
       ],
-      headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
     },
   );
+
+  // Se genera completa antes de responder: si algo falla, sale un 500 y no una imagen a medias.
+  const jpg = await sharp(Buffer.from(await png.arrayBuffer()))
+    .flatten({ background: '#000000' })
+    .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
+    .toBuffer();
+  if (jpg.length < 10_000) return new Response('Render failed', { status: 500 });
+
+  return new Response(new Uint8Array(jpg), {
+    headers: {
+      'Content-Type': 'image/jpeg',
+      'Content-Length': String(jpg.length),
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    },
+  });
 }
