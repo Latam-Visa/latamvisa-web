@@ -16,6 +16,8 @@ const RADIO = 250 // del centro del anillo al centro de cada rombo
 const MEDIA = 120 // media diagonal del rombo (punta a centro)
 const ESQUINA = 7 // redondeo de las puntas
 const VELOCIDAD = 4 // grados por segundo
+const BRILLO_VELOCIDAD = 70 // unidades por segundo a las que el rayo de luz recorre las letras
+const BRILLO_CICLO = 520 // largo de la rayita + el espacio hasta la siguiente
 const FRENO = 0.6 // con el cursor encima, el giro baja a este porcentaje
 
 // Rombo centrado en (0,0) con las puntas redondeadas: arriba/abajo apunta al centro del anillo.
@@ -66,7 +68,7 @@ function Cuadros({ id }: { id: string }) {
 }
 
 // Un mismo dibujo con dos encuadres: ancho (escritorio) y cuadrado (celular).
-function Escena({ id, ancho, anchoPalabra, escala = 1, className }: { id: string; ancho: number; anchoPalabra: number; escala?: number; className: string }) {
+function Escena({ id, ancho, anchoPalabra, escala = 1, estirado = 1, className }: { id: string; ancho: number; anchoPalabra: number; escala?: number; estirado?: number; className: string }) {
   const cx = ancho / 2
   const cy = 390
   const caja = `0 0 ${ancho} 780`
@@ -76,9 +78,21 @@ function Escena({ id, ancho, anchoPalabra, escala = 1, className }: { id: string
         <defs><clipPath id={`${id}-forma`}><path d={FORMA} /></clipPath></defs>
         <g transform={`translate(${cx} ${cy}) scale(${escala})`}><g data-giro><Cuadros id={id} /></g></g>
       </svg>
-      <svg viewBox={caja} className="pointer-events-none absolute inset-0 block w-full" aria-hidden="true">
-        <path d={PALABRA} fill="#D5F89A"
-          transform={`translate(${cx - anchoPalabra / 2} ${cy - 40 - (PALABRA_ALTO * anchoPalabra) / 2000}) scale(${anchoPalabra / 1000})`} />
+      <svg viewBox={caja} className="pointer-events-none absolute inset-0 block w-full [shape-rendering:geometricPrecision]" aria-hidden="true">
+        <defs>
+          <filter id={`${id}-halo`} x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="7" /></filter>
+          <filter id={`${id}-destello`} x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="2.4" /></filter>
+        </defs>
+        {/* "estirado" ensancha las letras sin alargarlas hacia arriba */}
+        <g transform={`translate(${cx - anchoPalabra / 2} ${cy - 40 - (PALABRA_ALTO * (anchoPalabra / 1000) * estirado) / 2}) scale(${anchoPalabra / 1000} ${(anchoPalabra / 1000) * estirado})`}>
+          <path d={PALABRA} fill="#D5F89A" opacity="0.28" filter={`url(#${id}-halo)`} />
+          <path d={PALABRA} fill="#D5F89A" />
+          {/* rayo de luz que rodea los bordes de las letras */}
+          <path data-brillo d={PALABRA} fill="none" stroke="#FFFFFF" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round"
+            strokeDasharray={`70 ${BRILLO_CICLO - 70}`} opacity="0.85" filter={`url(#${id}-destello)`} />
+          <path data-brillo d={PALABRA} fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"
+            strokeDasharray={`70 ${BRILLO_CICLO - 70}`} />
+        </g>
       </svg>
       <svg viewBox={caja} className="pointer-events-none absolute inset-0 block w-full" aria-hidden="true">
         <defs><clipPath id={`${id}-frente`}><rect x="0" y="0" width={cx} height="780" /></clipPath></defs>
@@ -112,6 +126,9 @@ export function Rueda({ lema }: { lema: string }) {
 
     const rombos = Array.from(el.querySelectorAll<SVGGElement>('[data-tile]'))
     // Cada rombo contragira para quedar siempre derecho mientras el anillo da la vuelta.
+    const destellos = Array.from(el.querySelectorAll<SVGPathElement>('[data-brillo]'))
+    if (quieto) destellos.forEach((d) => d.setAttribute('visibility', 'hidden'))
+    let fase = 0
     const pintar = () => {
       giros.forEach((g) => g.setAttribute('transform', `rotate(${angulo.toFixed(3)})`))
       rombos.forEach((t) => t.setAttribute('transform', `rotate(${(-(Number(t.dataset.tile) * 360) / CUADROS - angulo).toFixed(3)})`))
@@ -119,6 +136,10 @@ export function Rueda({ lema }: { lema: string }) {
     const paso = (t: number) => {
       const dt = Math.min(0.05, (t - antes) / 1000)
       antes = t
+      if (!quieto) {
+        fase = (fase + BRILLO_VELOCIDAD * dt) % BRILLO_CICLO
+        destellos.forEach((d) => d.setAttribute('stroke-dashoffset', (-fase).toFixed(2)))
+      }
       if (arrastre === null) {
         // inercia: tras soltar, vuelve poco a poco a la velocidad base
         velocidad += (objetivo - velocidad) * Math.min(1, dt * 2)
@@ -214,10 +235,10 @@ export function Rueda({ lema }: { lema: string }) {
   }, [])
 
   return (
-    <div className="mx-auto w-full max-w-[1120px]">
+    <div className="mx-auto w-full max-w-[1240px]">
       <div ref={raiz} className="relative w-full cursor-grab touch-pan-y select-none active:cursor-grabbing">
-        <Escena id="ancha" ancho={1180} anchoPalabra={1110} className="relative hidden sm:block" />
-        <Escena id="movil" ancho={730} anchoPalabra={714} escala={0.8} className="relative sm:hidden" />
+        <Escena id="ancha" ancho={1300} anchoPalabra={1240} estirado={0.93} className="relative hidden sm:block" />
+        <Escena id="movil" ancho={730} anchoPalabra={724} escala={0.8} className="relative sm:hidden" />
       </div>
       <div className="flex flex-col items-center px-6 pt-3 text-center sm:pt-5">
         <p className="max-w-[320px] text-[14px] font-bold leading-tight text-[#F5F1E6] sm:max-w-none sm:text-[clamp(16px,1.9vw,22px)]">{lema}</p>
