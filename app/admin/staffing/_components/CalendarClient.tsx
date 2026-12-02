@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState, useTransition } from 'react'
+import { Fragment, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -29,9 +29,11 @@ import {
   type StaffMember,
   type AssignedStaff,
 } from '@/lib/staffing'
+import { withCity, type CityKey } from '@/lib/staffing/cities'
 import { asignarStaff, cambiarEstadoAsignacion, quitarAsignacion, actualizarNotaTurno } from '../_actions/actions'
 
 interface Props {
+  city: CityKey
   view: 'week' | 'month'
   anchorYmd: string
   prevHref: string
@@ -47,7 +49,7 @@ interface Props {
 }
 
 export function CalendarClient(props: Props) {
-  const { view, anchorYmd, clients, coverage, needClient, needNotes, assigned, staff, gaps } = props
+  const { city, view, anchorYmd, clients, coverage, needClient, needNotes, assigned, staff, gaps } = props
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [openNeed, setOpenNeed] = useState<string | null>(null)
@@ -141,8 +143,8 @@ export function CalendarClient(props: Props) {
             <Stat n={totals.confirmed} cls="bg-[#DCFCE7] text-[#166534]" label="ok" />
           </div>
           <div className="flex rounded-xl border border-[#E8E8E3] p-0.5">
-            <Link href={`/admin/staffing?view=week&d=${anchorYmd}`} className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${view === 'week' ? 'bg-[#C8FF00] text-[#2F4A00]' : 'text-[#9A9A94]'}`}>Semana</Link>
-            <Link href={`/admin/staffing?view=month&d=${anchorYmd}`} className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${view === 'month' ? 'bg-[#C8FF00] text-[#2F4A00]' : 'text-[#9A9A94]'}`}>Mes</Link>
+            <Link href={withCity(`/admin/staffing?view=week&d=${anchorYmd}`, city)} className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${view === 'week' ? 'bg-[#C8FF00] text-[#2F4A00]' : 'text-[#9A9A94]'}`}>Semana</Link>
+            <Link href={withCity(`/admin/staffing?view=month&d=${anchorYmd}`, city)} className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${view === 'month' ? 'bg-[#C8FF00] text-[#2F4A00]' : 'text-[#9A9A94]'}`}>Mes</Link>
           </div>
         </div>
       </div>
@@ -158,7 +160,7 @@ export function CalendarClient(props: Props) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_320px]">
         <div className="order-2 space-y-6 lg:order-1">
           {weeks.map((days, wi) => (
-            <WeekGrid key={wi} days={days} view={view} anchor={anchor} hoyYmd={hoyYmd} clients={clients} byCell={byCell} assigned={assigned} onPick={openQuick} />
+            <WeekGrid key={wi} grouped={city === 'all'} days={days} view={view} anchor={anchor} hoyYmd={hoyYmd} clients={clients} byCell={byCell} assigned={assigned} onPick={openQuick} />
           ))}
           {hours.length > 0 && (
             <div className="overflow-hidden rounded-2xl border border-[#E8E8E3] bg-white">
@@ -191,7 +193,7 @@ export function CalendarClient(props: Props) {
           )}
           {clients.length === 0 && (
             <div className="rounded-2xl border border-[#E8E8E3] bg-white p-6 text-sm text-[#6B6B6B]">
-              No hay clientes todavía. Agrega turnos en <Link href="/admin/staffing/needs" className="font-semibold text-[#2F4A00] underline">Turnos</Link>.
+              {city === 'all' ? 'No hay clientes todavía.' : 'No hay clientes en esta ciudad.'} Agrega turnos en <Link href="/admin/staffing/needs" className="font-semibold text-[#2F4A00] underline">Turnos</Link>.
             </div>
           )}
         </div>
@@ -282,8 +284,9 @@ function Stat({ n, cls, label, pulse }: { n: number; cls: string; label: string;
 }
 
 function WeekGrid({
-  days, view, anchor, hoyYmd, clients, byCell, assigned, onPick,
+  grouped, days, view, anchor, hoyYmd, clients, byCell, assigned, onPick,
 }: {
+  grouped: boolean
   days: Date[]
   view: 'week' | 'month'
   anchor: Date
@@ -315,8 +318,11 @@ function WeekGrid({
 
         {/* Filas por cliente */}
         {clients.map((client, ci) => (
+          <Fragment key={client.id}>
+          {grouped && (ci === 0 || clients[ci - 1].location !== client.location) && (
+            <div className="border-b border-[#EFEFEA] bg-[#F4F4EF] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#6B6D70]">{client.location}</div>
+          )}
           <motion.div
-            key={client.id}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(ci * 0.05, 0.3), ease: [0.16, 1, 0.3, 1] }}
@@ -341,6 +347,7 @@ function WeekGrid({
               )
             })}
           </motion.div>
+          </Fragment>
         ))}
       </div>
     </div>

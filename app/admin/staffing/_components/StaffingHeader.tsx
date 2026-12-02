@@ -11,11 +11,14 @@ export function StaffingHeader({
   subtitle,
   kicker,
   right,
+  switcher,
 }: {
   title: string
   subtitle?: string
   kicker?: string
   right?: React.ReactNode
+  /** Selector de ciudad (servidor), justo debajo del título. */
+  switcher?: React.ReactNode
 }) {
   return (
     <header className="pt-4">
@@ -43,7 +46,9 @@ export function StaffingHeader({
         {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
       </div>
 
-      <div className="mt-12">
+      {switcher && <div className="mt-8">{switcher}</div>}
+
+      <div className={switcher ? 'mt-8' : 'mt-12'}>
         <StaffingNav />
       </div>
     </header>

@@ -23,6 +23,7 @@ export interface StaffMember {
   email: string | null
   status: StaffStatus
   notes: string | null
+  city?: string | null
 }
 
 export interface StaffingNeed {
@@ -54,6 +55,7 @@ export interface StaffingCandidate {
   stage: CandidateStage
   reason: string | null
   notes: string | null
+  city?: string | null
 }
 
 // Fila de la vista staffing_coverage (conteos ya agregados por necesidad).

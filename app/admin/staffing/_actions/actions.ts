@@ -15,6 +15,7 @@ import {
   type CandidateStage,
   type StaffStatus,
 } from '@/lib/staffing'
+import { cityName } from '@/lib/staffing/cities'
 
 type Res = { success: boolean; error?: string; warning?: string }
 
@@ -231,6 +232,7 @@ export interface StaffPayload {
   email?: string
   status: StaffStatus
   notes?: string
+  city?: string
 }
 
 export async function crearStaff(p: StaffPayload): Promise<Res & { id?: string }> {
@@ -239,7 +241,7 @@ export async function crearStaff(p: StaffPayload): Promise<Res & { id?: string }
   const status: StaffStatus = ['active', 'trial', 'inactive'].includes(p.status) ? p.status : 'active'
   const { data, error } = await supabaseAdmin
     .from('staffing_staff')
-    .insert({ full_name: s(p.full_name), phone: nOrNull(p.phone), email: nOrNull(p.email), status, notes: nOrNull(p.notes) })
+    .insert({ full_name: s(p.full_name), phone: nOrNull(p.phone), email: nOrNull(p.email), status, notes: nOrNull(p.notes), city: cityName(p.city) })
     .select('id')
     .single()
   if (error || !data) {
@@ -257,7 +259,7 @@ export async function actualizarStaff(id: string, p: StaffPayload): Promise<Res>
   const status: StaffStatus = ['active', 'trial', 'inactive'].includes(p.status) ? p.status : 'active'
   const { error } = await supabaseAdmin
     .from('staffing_staff')
-    .update({ full_name: s(p.full_name), phone: nOrNull(p.phone), email: nOrNull(p.email), status, notes: nOrNull(p.notes) })
+    .update({ full_name: s(p.full_name), phone: nOrNull(p.phone), email: nOrNull(p.email), status, notes: nOrNull(p.notes), city: cityName(p.city) })
     .eq('id', id)
   if (error) {
     console.error('[STAFFING] actualizar staff:', error)

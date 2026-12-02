@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { Plus, Trash2, Check, X } from 'lucide-react'
+import { CITY_NAMES, cityName, formCity, type CityKey } from '@/lib/staffing/cities'
 import { STAFF_STATUS_LABEL, initials, avatarColor, type StaffMember, type StaffStatus } from '@/lib/staffing'
 import { crearStaff, actualizarStaff, eliminarStaff } from '../_actions/actions'
 
@@ -14,20 +15,21 @@ const statusChip: Record<StaffStatus, string> = {
   inactive: 'bg-[#F0F0F0] text-[#6B6B6B]',
 }
 
-export function StaffClient({ staff, turnosSemana }: { staff: StaffMember[]; turnosSemana: Record<string, number> }) {
+export function StaffClient({ staff, turnosSemana, city }: { staff: StaffMember[]; turnosSemana: Record<string, number>; city: CityKey }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [adding, setAdding] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
-  const [f, setF] = useState({ full_name: '', phone: '', email: '', status: 'active' as StaffStatus, notes: '' })
+  const nuevo = () => ({ full_name: '', phone: '', email: '', status: 'active' as StaffStatus, notes: '', city: formCity(city) as string })
+  const [f, setF] = useState(nuevo)
 
   function crear() {
     setErr(null)
     startTransition(async () => {
       const r = await crearStaff(f)
       if (!r.success) setErr(r.error || 'Error')
-      else { setF({ full_name: '', phone: '', email: '', status: 'active', notes: '' }); setAdding(false); router.refresh() }
+      else { setF(nuevo()); setAdding(false); router.refresh() }
     })
   }
 
@@ -76,6 +78,9 @@ export function StaffClient({ staff, turnosSemana }: { staff: StaffMember[]; tur
             <select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as StaffStatus })} className={inputCls}>
               {STATUSES.map((s) => <option key={s} value={s}>{STAFF_STATUS_LABEL[s]}</option>)}
             </select>
+            <select value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} aria-label="Ciudad" className={inputCls}>
+              {CITY_NAMES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
             <input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="Teléfono" className={inputCls} />
             <input value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="Email" className={inputCls} />
             <input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="Notas" className={`${inputCls} sm:col-span-2`} />
@@ -104,7 +109,7 @@ export function StaffClient({ staff, turnosSemana }: { staff: StaffMember[]; tur
             </thead>
             <tbody>
               {staff.map((p) => (
-                <StaffRow key={p.id} p={p} turnos={turnosSemana[p.id] || 0} pending={pending} startTransition={startTransition} onRefresh={() => router.refresh()} />
+                <StaffRow key={p.id} p={p} mostrarCiudad={city === 'all'} turnos={turnosSemana[p.id] || 0} pending={pending} startTransition={startTransition} onRefresh={() => router.refresh()} />
               ))}
             </tbody>
           </table>
@@ -115,16 +120,17 @@ export function StaffClient({ staff, turnosSemana }: { staff: StaffMember[]; tur
 }
 
 function StaffRow({
-  p, turnos, pending, startTransition, onRefresh,
+  p, mostrarCiudad, turnos, pending, startTransition, onRefresh,
 }: {
   p: StaffMember
+  mostrarCiudad: boolean
   turnos: number
   pending: boolean
   startTransition: (cb: () => void) => void
   onRefresh: () => void
 }) {
   const [editing, setEditing] = useState(false)
-  const [f, setF] = useState({ full_name: p.full_name, phone: p.phone || '', email: p.email || '', status: p.status, notes: p.notes || '' })
+  const [f, setF] = useState({ full_name: p.full_name, phone: p.phone || '', email: p.email || '', status: p.status, notes: p.notes || '', city: cityName(p.city) as string })
   const [err, setErr] = useState<string | null>(null)
 
   function guardar() {
@@ -154,6 +160,9 @@ function StaffRow({
         </td>
         <td className="p-2">
           <div className="flex flex-col gap-1">
+            <select value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} aria-label="Ciudad" className="w-full rounded border border-[#E5E5E5] px-2 py-1 text-xs">
+              {CITY_NAMES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
             <input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="Tel" className="w-full rounded border border-[#E5E5E5] px-2 py-1 text-xs" />
             <input value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="Email" className="w-full rounded border border-[#E5E5E5] px-2 py-1 text-xs" />
           </div>
@@ -178,7 +187,7 @@ function StaffRow({
             {initials(p.full_name)}
           </span>
           <div className="min-w-0">
-            <div className="font-semibold text-[#0d2b0d]">{p.full_name}</div>
+            <div className="font-semibold text-[#0d2b0d]">{p.full_name}{mostrarCiudad && <span className="ml-2 rounded-full bg-[#F2F2EC] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#6B6D70]">{cityName(p.city)}</span>}</div>
             {p.notes && <div className="max-w-[240px] truncate text-[11px] text-[#A3A3A3]">{p.notes}</div>}
           </div>
         </div>

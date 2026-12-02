@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
+import { inCity, type CityKey, type CityName } from '@/lib/staffing/cities'
 import {
   Copy, Check, ExternalLink, Phone, Mail, MapPin, Info,
-  UtensilsCrossed, DoorOpen, Flame, AlertTriangle, ClipboardList, CheckCircle2, RotateCcw, ChevronDown, Archive, Star,
+  UtensilsCrossed, DoorOpen, Gem, Flame, AlertTriangle, ClipboardList, CheckCircle2, RotateCcw, ChevronDown, Archive, Star,
 } from 'lucide-react'
 
 // ---------------------------------------------------------------------------
@@ -154,6 +155,39 @@ const DOORMAN_CANALES: { label: string; url: string }[] = [
   { label: 'FB · "Trabajos en Adelaide"', url: 'https://www.facebook.com/search/groups/?q=trabajos%20en%20adelaide' },
 ]
 
+const VCA_AD_DEFAULT = `WAITER / BUTLER WANTED – PERTH
+
+We're a luxury hospitality staffing company looking for a waiter/butler for a luxury jewellery boutique in Perth CBD.
+
+Weekend shifts every week until the end of December (could extend):
+• Friday 11am – 7pm
+• Saturday 10am – 5pm
+• Sunday 11am – 5pm
+
+Pay:
+• Friday $33.05/hr
+• Saturday $38.86/hr
+• Sunday $42.41/hr
+
+About you:
+• Experience serving drinks
+• Good English
+• Polished, professional presentation
+• Reliable and available every weekend until the end of December
+
+To apply, send me on WhatsApp 2 photos, your experience and your English level. Please say you're applying for Perth.
+WhatsApp: 0452 257 233`
+
+const VCA_CANALES: { label: string; url: string }[] = [
+  { label: 'Gumtree Jobs · Perth', url: 'https://www.gumtree.com.au/s-jobs/perth/c9302l3008303' },
+  { label: 'Indeed AU', url: 'https://au.indeed.com/' },
+  { label: 'SEEK · Perth', url: 'https://www.seek.com.au/' },
+  { label: 'Jora', url: 'https://au.jora.com/' },
+  { label: 'FB · "Latinos en Perth"', url: 'https://www.facebook.com/search/groups/?q=latinos%20en%20perth' },
+  { label: 'FB · "Backpackers Perth"', url: 'https://www.facebook.com/search/groups/?q=backpackers%20perth' },
+  { label: 'FB · "Perth Hospitality Jobs"', url: 'https://www.facebook.com/search/groups/?q=perth%20hospitality%20jobs' },
+]
+
 // ---------------------------------------------------------------------------
 // UI helpers
 // ---------------------------------------------------------------------------
@@ -164,6 +198,12 @@ function Badge({ tone, children }: { tone: 'prio' | 'curso' | 'falta'; children:
     falta: 'bg-[#E0E7FF] text-[#3730A3] border-[#C7D2FE]',
   }
   return <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${map[tone]}`}>{children}</span>
+}
+
+// Etiqueta de ciudad (solo se muestra al ver "All", para saber de dónde es cada misión).
+function CityTag({ city, show }: { city: CityName; show: boolean }) {
+  if (!show) return null
+  return <span className="rounded-full border border-[#E6E6E1] bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#6B6D70]">{city}</span>
 }
 
 function CopyBtn({ id, text, label, copied, copy, dark }: { id: string; text: string; label: string; copied: string | null; copy: (id: string, t: string) => void; dark?: boolean }) {
@@ -180,11 +220,14 @@ function CopyBtn({ id, text, label, copied, copy, dark }: { id: string; text: st
 }
 
 // ===========================================================================
-export function MisionesClient() {
+export function MisionesClient({ city }: { city: CityKey }) {
   const { copied, copy } = useCopy()
+  const ver = (c: CityName) => inCity(c, city)
+  const todas = city === 'all'
   const [email, setEmail] = useState(CANAPE_EMAIL_DEFAULT)
   const [ad, setAd] = useState(DOORMAN_AD_DEFAULT)
   const [reorder, setReorder] = useState(REORDER_EMAIL)
+  const [vcaAd, setVcaAd] = useState(VCA_AD_DEFAULT)
   // Misiones terminadas: por defecto los canapés ya están cerrados. El cambio se guarda en este navegador.
   const [hechas, setHechas] = useState<Record<string, boolean>>({ canapes: true })
   const [abierta, setAbierta] = useState<string | null>(null)
@@ -211,7 +254,7 @@ export function MisionesClient() {
   return (
     <div className="space-y-8">
       {/* ===================== MISIÓN 1 · CANAPÉS ===================== */}
-      {!hechas.canapes && (
+      {!hechas.canapes && ver('Brisbane') && (
       <section className="overflow-hidden rounded-2xl border border-[#E8E8E3] bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F2F2EC] bg-[#FBFBF8] px-5 py-4">
           <div className="flex items-center gap-3">
@@ -222,6 +265,7 @@ export function MisionesClient() {
             </div>
           </div>
           <div className="flex items-center gap-1.5">
+            <CityTag city="Brisbane" show={todas} />
             <Badge tone="prio"><Flame className="mr-1 inline h-3 w-3" />Prioridad</Badge>
             <Badge tone="falta">Confirmado · 2 pedidos (5 y 12/12)</Badge>
             <TerminarBtn id="canapes" />
@@ -332,7 +376,7 @@ export function MisionesClient() {
       )}
 
       {/* ===================== MISIÓN 2 · DOORMAN ADELAIDE ===================== */}
-      {!hechas.doorman && (
+      {!hechas.doorman && ver('Adelaide') && (
       <section className="overflow-hidden rounded-2xl border border-[#E8E8E3] bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F2F2EC] bg-[#FBFBF8] px-5 py-4">
           <div className="flex items-center gap-3">
@@ -343,6 +387,7 @@ export function MisionesClient() {
             </div>
           </div>
           <div className="flex items-center gap-1.5">
+            <CityTag city="Adelaide" show={todas} />
             <Badge tone="prio"><Flame className="mr-1 inline h-3 w-3" />Prioridad</Badge>
             <Badge tone="curso">Indeed + Gumtree publicados</Badge>
             <TerminarBtn id="doorman" />
@@ -396,12 +441,77 @@ export function MisionesClient() {
       </section>
       )}
 
+      {/* ===================== MISIÓN 3 · BUTLER/WAITER PERTH (VCA) ===================== */}
+      {!hechas.vca && ver('Perth') && (
+      <section className="overflow-hidden rounded-2xl border border-[#E8E8E3] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F2F2EC] bg-[#FBFBF8] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0d2b0d] text-[#C8FF00]"><Gem className="h-[18px] w-[18px]" /></span>
+            <div>
+              <h2 className="text-[16px] font-bold text-[#0d2b0d]">Butler/Waiter · Perth (VCA)</h2>
+              <p className="text-[12px] text-[#9A9A94]">Cubrir VCA Perth todos los vie/sáb/dom hasta fin de diciembre</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <CityTag city="Perth" show={todas} />
+            <Badge tone="prio"><Flame className="mr-1 inline h-3 w-3" />Prioridad</Badge>
+            <Badge tone="curso">En curso</Badge>
+            <TerminarBtn id="vca" />
+          </div>
+        </div>
+
+        <div className="space-y-5 p-5">
+          {/* Estado */}
+          <div className="rounded-xl border border-[#EFEFEA] bg-[#FBFBF8] p-4 text-[13px] leading-relaxed text-[#2A2A24]">
+            <p>Breno ya encontró a alguien para esta semana. <strong>Sigue enviándole perfiles a Breno</strong>: él decide quién empieza la semana siguiente.</p>
+            <p className="mt-1.5">Turnos: <strong>vie 11:00–19:00</strong> · <strong>sáb 10:00–17:00</strong> · <strong>dom 11:00–17:00</strong>.</p>
+          </div>
+
+          {/* Aviso editable */}
+          <div className="overflow-hidden rounded-xl border border-[#E8E8E3]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#F2F2EC] bg-[#FBFBF8] px-4 py-2.5">
+              <span className="flex items-center gap-1.5 text-[13px] font-bold text-[#0d2b0d]"><Gem className="h-3.5 w-3.5 text-[#2F4A00]" /> Aviso para publicar</span>
+              <span className="rounded-full bg-[#F2FBDD] px-2 py-0.5 text-[10px] font-bold text-[#2F4A00]">Editable</span>
+            </div>
+            <textarea
+              value={vcaAd}
+              onChange={(e) => setVcaAd(e.target.value)}
+              rows={24}
+              spellCheck={false}
+              className="w-full resize-y border-0 px-4 py-3 text-[13px] leading-relaxed text-[#2A2A24] focus:outline-none focus:ring-0"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F2F2EC] p-3">
+              <p className="flex items-center gap-1.5 text-[12px] text-[#9A9A94]"><Info className="h-3.5 w-3.5 shrink-0" /> Turnos y pagos ya están en el aviso; revísalos antes de publicar.</p>
+              <div className="flex items-center gap-2">
+                {vcaAd !== VCA_AD_DEFAULT && (
+                  <button onClick={() => setVcaAd(VCA_AD_DEFAULT)} className="rounded-xl border border-[#E8E8E3] px-3 py-2.5 text-sm font-bold text-[#6B6B6B] hover:bg-[#F6F6F2]">Restaurar</button>
+                )}
+                <CopyBtn id="vca-ad" text={vcaAd} label="Copiar aviso" copied={copied} copy={copy} dark />
+              </div>
+            </div>
+          </div>
+
+          {/* Dónde publicar */}
+          <div>
+            <h3 className="mb-3 text-[11px] font-bold uppercase tracking-wide text-[#B6B6AE]">Dónde publicarlo</h3>
+            <div className="flex flex-wrap gap-2">
+              {VCA_CANALES.map((c) => (
+                <a key={c.label} href={c.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8E8E3] bg-white px-3 py-2 text-[12.5px] font-bold text-[#2F4A00] hover:bg-[#F2FBDD]">
+                  {c.label} <ExternalLink className="h-3 w-3" />
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+      )}
+
       {/* ===================== TERMINADAS ===================== */}
-      {(hechas.canapes || hechas.doorman) && (
+      {((hechas.canapes && ver('Brisbane')) || (hechas.doorman && ver('Adelaide')) || (hechas.vca && ver('Perth'))) && (
         <section className="space-y-3">
           <h2 className="flex items-center gap-2 px-1 text-[11px] font-bold uppercase tracking-wide text-[#B6B6AE]"><Archive className="h-3.5 w-3.5" /> Terminadas</h2>
 
-          {hechas.canapes && (
+          {hechas.canapes && ver('Brisbane') && (
             <div className="overflow-hidden rounded-2xl border border-[#BBF7D0] bg-white">
               <button onClick={() => setAbierta(abierta === 'canapes' ? null : 'canapes')} className="flex w-full items-center justify-between gap-3 bg-[#F0FDF4] px-5 py-4 text-left">
                 <div className="flex items-center gap-3">
@@ -492,7 +602,7 @@ export function MisionesClient() {
             </div>
           )}
 
-          {hechas.doorman && (
+          {hechas.doorman && ver('Adelaide') && (
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] px-5 py-4">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]"><CheckCircle2 className="h-[18px] w-[18px]" /></span>
@@ -504,39 +614,64 @@ export function MisionesClient() {
               <button onClick={() => marcar('doorman', false)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#BBF7D0] bg-white px-3 py-2 text-[12px] font-bold text-[#166534] hover:bg-[#DCFCE7]"><RotateCcw className="h-3.5 w-3.5" /> Reabrir</button>
             </div>
           )}
+
+          {hechas.vca && ver('Perth') && (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] px-5 py-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]"><CheckCircle2 className="h-[18px] w-[18px]" /></span>
+                <div>
+                  <h3 className="text-[15px] font-bold text-[#0d2b0d]">Butler/Waiter · Perth (VCA)</h3>
+                  <p className="text-[12px] text-[#4D7C5A]">Terminada · el aviso se puede volver a abrir cuando haga falta</p>
+                </div>
+              </div>
+              <button onClick={() => marcar('vca', false)} className="inline-flex items-center gap-1.5 rounded-xl border border-[#BBF7D0] bg-white px-3 py-2 text-[12px] font-bold text-[#166534] hover:bg-[#DCFCE7]"><RotateCcw className="h-3.5 w-3.5" /> Reabrir</button>
+            </div>
+          )}
         </section>
       )}
 
       {/* ===================== PENDIENTES ===================== */}
+      {(ver('Brisbane') || ver('Adelaide')) && (
       <section className="overflow-hidden rounded-2xl border border-[#E8E8E3] bg-white">
         <div className="border-b border-[#F2F2EC] bg-[#FBFBF8] px-5 py-4">
           <h2 className="text-[16px] font-bold text-[#0d2b0d]">Pendientes</h2>
         </div>
         <ul className="divide-y divide-[#F2F2EC]">
-          <li className="p-5 text-[13.5px] leading-relaxed text-[#2A2A24]">
-            <p className="font-bold text-[#0d2b0d]">Recoger los canapés (Cristian)</p>
-            <p className="mt-1"><strong>Sáb 5/12 y sáb 12/12, 9:30</strong> en <strong>108 Norman St, Woolloongabba</strong> (Emma). Bus de ida y Uber (UberXL, pagado por la empresa) a Fendi: llegar ~10:00-10:15, estar a las 10:30. El 5/12: Paspaley 11:00 con Ibai y evento 12:00. Antes: confirmar que contabilidad pagó cada factura (antes del viernes 4/12 y 11/12) y preguntar a Breno la hora del evento y si hay heladera.</p>
-          </li>
-          <li className="p-5 text-[13.5px] leading-relaxed text-[#2A2A24]">
-            <p className="font-bold text-[#0d2b0d]">Vasos / glassware (Matheus, con la van)</p>
-            <p className="mt-1">Proveedor: <strong>Excel Event Hire, 229 Orchard Rd, Richlands</strong>. Horario: lun, mar, mié y jue 9:00-16:00 · <strong>vie 9:00-15:30</strong> · sáb y dom cerrado. Cristian no puede el viernes (Cartier 10:00-17:00).</p>
-            <p className="mt-1">Plan: <strong>vie 4/12 y vie 11/12</strong> Matheus recoge en Richlands y deja en Fendi · <strong>lun 7/12 y lun 14/12</strong> Matheus recoge en la ciudad y devuelve a Richlands antes de las 16:00 (los lunes Cristian no trabaja).</p>
-            <p className="mt-1">Por confirmar con Breno: reparto de los $150 por fecha (sugerido ~$50-60 Cristian canapés, ~$90-100 Matheus vidrio), uso de la van (dónde se guarda, combustible, seguro), dónde se guardan los vasos del viernes al sábado y que los Uber se reembolsan. Decirle que el 4/12 no necesita a Cristian.</p>
-          </li>
-          <li className="p-5 text-[13.5px] leading-relaxed text-[#2A2A24]">
-            <p className="font-bold text-[#0d2b0d]">Roster dic: Max y Breno (26/11)</p>
-            <p className="mt-1">Max pide <strong>consistencia</strong>: Fendi y Paspaley idealmente siempre la misma persona (Ibai). Dom 20/12: Ibai a Paspaley, Luiza a Cartier (cambiado aquí como borrador; falta que lo cambien en el sistema del cliente). Sáb 5/12: Cristian entrena a Ibai en Paspaley 11:00-11:45 y salta a Fendi para el evento de las 12:00 (nota en el turno, sin tocar los turnos que Breno ya cuadró a Cristian). Vie 4/12: Cartier pasa de Ibai a Luiza (borrador; falta cambiarlo en el sistema del cliente). Se quitó el entrenamiento de Luiza del 10/12: Paspaley queda solo con Ibai. Breno publica la semana del 14/12 y pidió confirmar que Ibai y Luiza están contentos con los turnos: <strong>hablar con ambos</strong>. Si salen más eventos: dar a Ibai y luego extra a Luiza.</p>
-          </li>
-          <li className="p-5 text-[13.5px] leading-relaxed text-[#2A2A24]">
-            <p className="font-bold text-[#0d2b0d]">Luiza y los viernes</p>
-            <p className="mt-1">Luiza <strong>sí puede trabajar los viernes</strong>, excepto <strong>este viernes 27/11</strong>. Al armar turnos, no asignarla ese día. Revisado el 24/11: no tiene turno el 27/11; su único viernes asignado más adelante es el 11/12.</p>
-          </li>
-          <li className="p-5 text-[13.5px] leading-relaxed text-[#2A2A24]">
-            <p className="font-bold text-[#0d2b0d]">Seguimiento del doorman</p>
-            <p className="mt-1">Revisar en unos días las respuestas de Indeed y Gumtree. Si no llegan candidatos con visa válida, decidir si se paga SEEK (Basic $400 + GST).</p>
-          </li>
+          {ver('Brisbane') && (
+            <li className="p-5 text-[13.5px] leading-relaxed text-[#2A2A24]">
+              <p className="font-bold text-[#0d2b0d]">Recoger los canapés (Cristian)</p>
+              <p className="mt-1"><strong>Sáb 5/12 y sáb 12/12, 9:30</strong> en <strong>108 Norman St, Woolloongabba</strong> (Emma). Bus de ida y Uber (UberXL, pagado por la empresa) a Fendi: llegar ~10:00-10:15, estar a las 10:30. El 5/12: Paspaley 11:00 con Ibai y evento 12:00. Antes: confirmar que contabilidad pagó cada factura (antes del viernes 4/12 y 11/12) y preguntar a Breno la hora del evento y si hay heladera.</p>
+            </li>
+          )}
+          {ver('Brisbane') && (
+            <li className="p-5 text-[13.5px] leading-relaxed text-[#2A2A24]">
+              <p className="font-bold text-[#0d2b0d]">Vasos / glassware (Matheus, con la van)</p>
+              <p className="mt-1">Proveedor: <strong>Excel Event Hire, 229 Orchard Rd, Richlands</strong>. Horario: lun, mar, mié y jue 9:00-16:00 · <strong>vie 9:00-15:30</strong> · sáb y dom cerrado. Cristian no puede el viernes (Cartier 10:00-17:00).</p>
+              <p className="mt-1">Plan: <strong>vie 4/12 y vie 11/12</strong> Matheus recoge en Richlands y deja en Fendi · <strong>lun 7/12 y lun 14/12</strong> Matheus recoge en la ciudad y devuelve a Richlands antes de las 16:00 (los lunes Cristian no trabaja).</p>
+              <p className="mt-1">Por confirmar con Breno: reparto de los $150 por fecha (sugerido ~$50-60 Cristian canapés, ~$90-100 Matheus vidrio), uso de la van (dónde se guarda, combustible, seguro), dónde se guardan los vasos del viernes al sábado y que los Uber se reembolsan. Decirle que el 4/12 no necesita a Cristian.</p>
+            </li>
+          )}
+          {ver('Brisbane') && (
+            <li className="p-5 text-[13.5px] leading-relaxed text-[#2A2A24]">
+              <p className="font-bold text-[#0d2b0d]">Roster dic: Max y Breno (26/11)</p>
+              <p className="mt-1">Max pide <strong>consistencia</strong>: Fendi y Paspaley idealmente siempre la misma persona (Ibai). Dom 20/12: Ibai a Paspaley, Luiza a Cartier (cambiado aquí como borrador; falta que lo cambien en el sistema del cliente). Sáb 5/12: Cristian entrena a Ibai en Paspaley 11:00-11:45 y salta a Fendi para el evento de las 12:00 (nota en el turno, sin tocar los turnos que Breno ya cuadró a Cristian). Vie 4/12: Cartier pasa de Ibai a Luiza (borrador; falta cambiarlo en el sistema del cliente). Se quitó el entrenamiento de Luiza del 10/12: Paspaley queda solo con Ibai. Breno publica la semana del 14/12 y pidió confirmar que Ibai y Luiza están contentos con los turnos: <strong>hablar con ambos</strong>. Si salen más eventos: dar a Ibai y luego extra a Luiza.</p>
+            </li>
+          )}
+          {ver('Brisbane') && (
+            <li className="p-5 text-[13.5px] leading-relaxed text-[#2A2A24]">
+              <p className="font-bold text-[#0d2b0d]">Luiza y los viernes</p>
+              <p className="mt-1">Luiza <strong>sí puede trabajar los viernes</strong>, excepto <strong>este viernes 27/11</strong>. Al armar turnos, no asignarla ese día. Revisado el 24/11: no tiene turno el 27/11; su único viernes asignado más adelante es el 11/12.</p>
+            </li>
+          )}
+          {ver('Adelaide') && (
+            <li className="p-5 text-[13.5px] leading-relaxed text-[#2A2A24]">
+              <p className="font-bold text-[#0d2b0d]">Seguimiento del doorman</p>
+              <p className="mt-1">Revisar en unos días las respuestas de Indeed y Gumtree. Si no llegan candidatos con visa válida, decidir si se paga SEEK (Basic $400 + GST).</p>
+            </li>
+          )}
         </ul>
       </section>
+      )}
 
       <p className="flex items-center gap-1.5 px-1 text-[12px] text-[#B6B6AE]">
         <ClipboardList className="h-3.5 w-3.5 shrink-0" /> El contenido de las misiones está en el código. «Terminada» / «Reabrir» se guarda solo en este navegador; si quieres que se sincronice entre dispositivos, lo conecto a la base de datos.

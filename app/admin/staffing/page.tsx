@@ -13,6 +13,8 @@ import {
 } from '@/lib/staffing'
 import { CalendarClient } from './_components/CalendarClient'
 import { StaffingHeader } from './_components/StaffingHeader'
+import { CityBar } from './_components/CityBar'
+import { inCity, parseCity, withCity } from '@/lib/staffing/cities'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -20,8 +22,9 @@ export const fetchCache = 'force-no-store'
 export default async function StaffingPage({
   searchParams,
 }: {
-  searchParams: { d?: string; view?: string }
+  searchParams: { d?: string; view?: string; city?: string }
 }) {
+  const city = parseCity(searchParams.city)
   const view = searchParams.view === 'month' ? 'month' : 'week'
   const anchor = searchParams.d && /^\d{4}-\d{2}-\d{2}$/.test(searchParams.d) ? fromYmd(searchParams.d) : new Date()
 
@@ -78,10 +81,12 @@ export default async function StaffingPage({
     )
   }
 
-  const clients = (clientsRes.data || []) as StaffingClient[]
-  const coverage = (coverageRes.data || []) as CoverageRow[]
-  const staff = (staffRes.data || []) as StaffMember[]
-  const gaps = (gapsRes.data || []) as CoverageRow[]
+  // Solo los clientes de la ciudad elegida (en "All", todos, ordenados por ciudad).
+  const clients = ((clientsRes.data || []) as StaffingClient[])
+    .filter((c) => inCity(c.location, city))
+    .sort((a, b) => a.location.localeCompare(b.location) || a.name.localeCompare(b.name))
+  const clientIds = new Set(clients.map((c) => c.id))
+  const staff = ((staffRes.data || []) as StaffMember[]).filter((s) => inCity(s.city, city))
 
   // need_id → client_id (la vista no trae client_id, así que lo mapeamos aquí).
   const needClient: Record<string, string> = {}
@@ -90,6 +95,16 @@ export default async function StaffingPage({
     needClient[n.id] = n.client_id
     if (n.notes) needNotes[n.id] = n.notes
   }
+
+  // Turnos y huecos: solo los de clientes de esta ciudad.
+  const coverage = ((coverageRes.data || []) as CoverageRow[]).filter((c) => clientIds.has(needClient[c.need_id]))
+  const gapsAll = (gapsRes.data || []) as CoverageRow[]
+  const gapNeedClient: Record<string, string> = {}
+  if (gapsAll.length) {
+    const { data: gn } = await supabaseAdmin.from('staffing_needs').select('id, client_id').in('id', gapsAll.map((g) => g.need_id))
+    for (const n of gn || []) gapNeedClient[n.id] = n.client_id
+  }
+  const gaps = gapsAll.filter((g) => clientIds.has(gapNeedClient[g.need_id]))
 
   // need_id → personal asignado (con nombre, para pintar en la celda).
   const needIds = coverage.map((c) => c.need_id)
@@ -114,14 +129,15 @@ export default async function StaffingPage({
 
   return (
     <div className="mx-auto w-full max-w-[1200px] space-y-14 pb-24">
-      <StaffingHeader kicker="Agencia" title="Staffing" subtitle="Calendario de turnos, cobertura por cliente y reclutamiento." />
+      <StaffingHeader kicker="Agencia" title="Staffing" subtitle="Calendario de turnos, cobertura por cliente y reclutamiento." switcher={<CityBar city={city} />} />
 
       <CalendarClient
         view={view}
         anchorYmd={ymd(anchor)}
-        prevHref={`/admin/staffing?view=${view}&d=${prev}`}
-        nextHref={`/admin/staffing?view=${view}&d=${next}`}
-        todayHref={`/admin/staffing?view=${view}&d=${hoyYmd}`}
+        city={city}
+        prevHref={withCity(`/admin/staffing?view=${view}&d=${prev}`, city)}
+        nextHref={withCity(`/admin/staffing?view=${view}&d=${next}`, city)}
+        todayHref={withCity(`/admin/staffing?view=${view}&d=${hoyYmd}`, city)}
         clients={clients}
         coverage={coverage}
         needClient={needClient}

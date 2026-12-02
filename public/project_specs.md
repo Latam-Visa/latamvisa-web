@@ -240,3 +240,12 @@ datos. SQL: `supabase/bandanas_carrito.sql` (columna `tipo`, tabla
 Antes de abrir la venta: costo de envío, filtro de n8n (`metadata.tipo != bandana`),
 compra real de prueba y su reembolso.
 ### Estado: ESPERANDO QUE EL USUARIO EJECUTE EL SQL Y RESPONDA
+
+---
+
+## Feature: Staffing por ciudad (Brisbane / Adelaide / Perth)
+Selector global `?city=` (default Brisbane; All agrupa por ciudad) con conteo de huecos
+a 14 días por ciudad. Filtra calendario, turnos, personal, candidatos, horas y misiones.
+Misión nueva: Butler/Waiter · Perth (VCA). Archivos: `lib/staffing/cities.ts`,
+`app/admin/staffing/_components/{CityBar,CitySwitcher}.tsx` y las páginas del módulo.
+SQL pendiente: `supabase/staffing_candidates_city.sql` (la tabla de candidatos no tenía `city`).
