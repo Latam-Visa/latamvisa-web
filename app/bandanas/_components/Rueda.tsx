@@ -4,49 +4,33 @@ import { useEffect, useRef } from 'react'
 import { RUEDA, RUEDA_ENLACES, RUEDA_NOMBRES } from '@/lib/bandanas/config'
 import { PALABRA, PALABRA_ALTO } from './palabra'
 
-/* Portada: anillo de cuadros que "rodea" la palabra BANDANAS.
+/* Portada: anillo de 6 rombos que "rodea" la palabra BANDANAS.
    Capas: 1) anillo completo detrás · 2) la palabra · 3) el mismo anillo
    recortado a la mitad izquierda, delante. Las dos copias giran a la vez, así
    que cada cuadro pasa por delante de las letras a la izquierda y por detrás a
    la derecha. */
 
-const CUADROS = RUEDA.length * 2
-const COLORES = ['#33503C', '#EFCBD6', '#6E8B63', '#3F5F8A', '#C9D8E6', '#A4473C', '#B96F4B']
-const RADIO = 355
-const RADIO_INT = 262
-const HUECO = 9
-const ESQUINA = 13
+const CUADROS = RUEDA.length // 6 rombos que cierran el círculo
+const COLORES = ['#33503C', '#EFCBD6', '#6E8B63', '#3F5F8A', '#C9D8E6', '#A4473C']
+const RADIO = 250 // del centro del anillo al centro de cada rombo
+const MEDIA = 120 // media diagonal del rombo (punta a centro)
+const ESQUINA = 7 // redondeo de las puntas
 const VELOCIDAD = 4 // grados por segundo
 
-// Sector de anillo con esquinas redondeadas, centrado arriba (12 en punto).
-function sector() {
-  const medio = Math.PI / CUADROS
-  const aExt = medio - HUECO / 2 / RADIO
-  const aInt = medio - HUECO / 2 / RADIO_INT
-  const p = (r: number, a: number) => `${(r * Math.sin(a)).toFixed(2)} ${(-r * Math.cos(a)).toFixed(2)}`
-  const dE = ESQUINA / RADIO
-  const dI = ESQUINA / RADIO_INT
-  // punto sobre el borde lateral a `d` px del radio dado
-  const lado = (r: number, signo: 1 | -1, d: number) => {
-    const t = (r + d - RADIO_INT) / (RADIO - RADIO_INT)
-    return p(r + d, signo * (aInt + (aExt - aInt) * t))
-  }
-  return [
-    `M ${p(RADIO, -aExt + dE)}`,
-    `A ${RADIO} ${RADIO} 0 0 1 ${p(RADIO, aExt - dE)}`,
-    `Q ${p(RADIO, aExt)} ${lado(RADIO, 1, -ESQUINA)}`,
-    `L ${lado(RADIO_INT, 1, ESQUINA)}`,
-    `Q ${p(RADIO_INT, aInt)} ${p(RADIO_INT, aInt - dI)}`,
-    `A ${RADIO_INT} ${RADIO_INT} 0 0 0 ${p(RADIO_INT, -aInt + dI)}`,
-    `Q ${p(RADIO_INT, -aInt)} ${lado(RADIO_INT, -1, ESQUINA)}`,
-    `L ${lado(RADIO, -1, -ESQUINA)}`,
-    `Q ${p(RADIO, -aExt)} ${p(RADIO, -aExt + dE)} Z`,
-  ].join(' ')
+// Rombo centrado en (0,0) con las puntas redondeadas: arriba/abajo apunta al centro del anillo.
+function rombo() {
+  const v = [[0, -MEDIA], [MEDIA, 0], [0, MEDIA], [-MEDIA, 0]]
+  const lado = Math.hypot(MEDIA, MEDIA)
+  const t = ESQUINA / lado
+  const mezcla = (a: number[], b: number[], k: number) => `${(a[0] + (b[0] - a[0]) * k).toFixed(2)} ${(a[1] + (b[1] - a[1]) * k).toFixed(2)}`
+  return v.map((p, i) => {
+    const antes = v[(i + 3) % 4]
+    const despues = v[(i + 1) % 4]
+    return `${i === 0 ? 'M' : 'L'} ${mezcla(p, antes, t)} Q ${p[0]} ${p[1]} ${mezcla(p, despues, t)}`
+  }).join(' ') + ' Z'
 }
-const FORMA = sector()
-const ANCHO_CUADRO = Math.ceil(2 * RADIO * Math.sin(Math.PI / CUADROS))
-const ARRIBA = -RADIO
-const ALTO_CUADRO = Math.ceil(RADIO - RADIO_INT * Math.cos(Math.PI / CUADROS))
+const FORMA = rombo()
+const LADO_IMAGEN = MEDIA * 2 * 1.03 // la foto cuadrada cubre el rombo
 
 function Cuadros({ id }: { id: string }) {
   return (
@@ -59,16 +43,18 @@ function Cuadros({ id }: { id: string }) {
           <>
             <path d={FORMA} fill={COLORES[n % COLORES.length]} />
             {foto && (
-              <image href={foto} x={-ANCHO_CUADRO / 2} y={ARRIBA} width={ANCHO_CUADRO} height={ALTO_CUADRO}
+              <image href={foto} x={-LADO_IMAGEN / 2} y={-LADO_IMAGEN / 2} width={LADO_IMAGEN} height={LADO_IMAGEN}
                 preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id}-forma)`} />
             )}
           </>
         )
         return (
-          <g key={i} transform={`rotate(${(i * 360) / CUADROS})`}>
+          <g key={i} transform={`rotate(${(i * 360) / CUADROS}) translate(0 ${-RADIO})`}>
+            <g data-tile={i} transform={`rotate(${-(i * 360) / CUADROS})`}>
             {enlace ? (
               <a href={enlace} data-cuadro aria-label={`Ver ${RUEDA_NOMBRES[n]}`} className="cursor-pointer">{dibujo}</a>
             ) : dibujo}
+            </g>
           </g>
         )
       })}
@@ -119,7 +105,12 @@ export function Rueda({ lema }: { lema: string }) {
     let frame = 0
     let visible = true
 
-    const pintar = () => giros.forEach((g) => g.setAttribute('transform', `rotate(${angulo.toFixed(3)})`))
+    const rombos = Array.from(el.querySelectorAll<SVGGElement>('[data-tile]'))
+    // Cada rombo contragira para quedar siempre derecho mientras el anillo da la vuelta.
+    const pintar = () => {
+      giros.forEach((g) => g.setAttribute('transform', `rotate(${angulo.toFixed(3)})`))
+      rombos.forEach((t) => t.setAttribute('transform', `rotate(${(-(Number(t.dataset.tile) * 360) / CUADROS - angulo).toFixed(3)})`))
+    }
     const paso = (t: number) => {
       const dt = Math.min(0.05, (t - antes) / 1000)
       antes = t
@@ -198,12 +189,14 @@ export function Rueda({ lema }: { lema: string }) {
   }, [])
 
   return (
-    <div ref={raiz} className="relative mx-auto w-full max-w-[1120px] cursor-grab touch-pan-y select-none active:cursor-grabbing">
-      <Escena id="ancha" ancho={1180} anchoPalabra={1110} className="relative hidden sm:block" />
-      <Escena id="movil" ancho={730} anchoPalabra={714} escala={0.8} className="relative sm:hidden" />
-      <div className="pointer-events-none absolute inset-x-0 top-[55%] flex flex-col items-center px-[22%] text-center sm:top-[57%] sm:px-0">
-        <p className="max-w-[300px] text-[13px] font-bold leading-tight text-[#F5F1E6] sm:text-[clamp(14px,1.9vw,22px)]">{lema}</p>
-        <a href="#disenos" className="pointer-events-auto mt-3 rounded-full bg-[#2C4A35] px-5 py-2.5 text-[12px] font-bold text-[#D5F89A] transition-colors hover:bg-[#D5F89A] hover:text-[#13261B] sm:mt-5 sm:text-[14px]">
+    <div className="mx-auto w-full max-w-[1120px]">
+      <div ref={raiz} className="relative w-full cursor-grab touch-pan-y select-none active:cursor-grabbing">
+        <Escena id="ancha" ancho={1180} anchoPalabra={1110} className="relative hidden sm:block" />
+        <Escena id="movil" ancho={730} anchoPalabra={714} escala={0.8} className="relative sm:hidden" />
+      </div>
+      <div className="flex flex-col items-center px-6 pt-3 text-center sm:pt-5">
+        <p className="max-w-[320px] text-[14px] font-bold leading-tight text-[#F5F1E6] sm:max-w-none sm:text-[clamp(16px,1.9vw,22px)]">{lema}</p>
+        <a href="#disenos" className="mt-4 rounded-full bg-[#2C4A35] px-5 py-2.5 text-[12px] font-bold text-[#D5F89A] transition-colors hover:bg-[#D5F89A] hover:text-[#13261B] sm:text-[14px]">
           Ver los diseños
         </a>
       </div>
