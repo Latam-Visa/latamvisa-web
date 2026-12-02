@@ -153,3 +153,90 @@ caché si algo falla. Archivo: `app/api/historia/route.tsx`. El diseño no cambi
 Fondo nuevo (olas, sin arco ni estrellas) en 1080x1350. Todo el texto en blanco,
 sin resaltados ni neón. Título grande y específico (máx. 80 caracteres, sin
 asteriscos), subtítulo corto (máx. 110). Logo LATAM VISA pequeño y abajo.
+
+### Contenido del canal: dirección de Cristian (2-dic-2026)
+Información valiosa y estadística, en español, con poco texto. Visas de turismo
+de EE. UU. (B1/B2) y de Australia (visitante, subclase 600), con muchas
+noticias de migración de Australia. Imagen: título corto + subtítulo + fuente + fecha.
+Fuentes probadas el 2-dic-2026 (solo lectura):
+- Australia, estadísticas oficiales: data.gov.au "Visitor visa program"
+  (BP0018, XLSX trimestral, por ciudadanía y subclase; Home Affairs, CC BY 2.5 AU).
+- Noticias en español: Google News RSS (consultas por tema; también acotada a
+  SBS Spanish con site:sbs.com.au/language/spanish). Home Affairs news y
+  tiempos de tramitación no se leen de forma simple.
+- EE. UU.: travel.state.gov responde 403 (no se evade); el feed de la embajada
+  en Australia trae casi solo notas de prensa, no de visas.
+Estado: ESPERANDO APROBACIÓN (no se ha construido el flujo de visas).
+
+### Calendario aprobado (2-dic-2026)
+Cristian aprobó: Lun EE. UU. (noticia/dato B1/B2), Mié estadística Australia (600),
+Vie noticia de migración de Australia, más extra si hay novedad importante.
+Decisiones por defecto mientras no diga otra cosa: EE. UU. con cifras citadas por
+medios (nombre del medio siempre); textos con reglas simples, sin clave de IA.
+Prueba real del dato de Australia (BP0018, subclase 600, cliente fuera de Australia,
+visas OTORGADAS, año fiscal 2025-26 vs 2024-25): Brasil 29.096 (+13,2%), Chile 13.441
+(+2,4%), México 11.630 (+8,9%), Colombia 11.305 (+9,8%), Argentina 9.416 (+6,4%),
+Perú 3.716 (+4,7%). Total visitor visas nacional 2025-26: 5.156.543 (turismo 4.618.757).
+Limitación: solo otorgadas, no hay tasa de rechazo. El XLSX trae la tabla dinámica
+con el desglose por país dentro del caché (pivotCacheRecords).
+Estado: flujo aún sin construir; falta OK para crear el flujo de prueba en n8n.
+
+### Estado: ACTIVO (3-dic-2026)
+Flujo n8n "LATAM VISA - Canal borradores (L/Mi/V 9:00 Sydney)" (id cPHBXiXV7xrscYUT,
+antes "PRUEBA imagen canal"), publicado con Schedule cron `0 9 * * 1,3,5`, zona
+Australia/Sydney. Lun: noticia EE. UU. (Google News, lista de medios, <10 días); Mié: dato
+Home Affairs 600 (7 países en rotación semanal, cifras fijas 2025-26 vs 2024-25: hay que
+actualizarlas cuando salga el siguiente XLSX trimestral); Vie: noticia SBS Australia que
+mencione visa/migración y Australia. Sin noticia fiable: va un dato con aviso. Foto con
+caption (texto sin IA, link acortado con is.gd). Va a LATAM Borradores; Cristian revisa y
+publica a mano. Nodo de texto aparte desactivado.
+
+### Cambios 3-dic-2026 (jueves + sin repetidos)
+Cron `0 0 9 * * 1,3,4,5` (zona Sydney). Jueves: consejo para la entrevista B1/B2 de EE. UU.
+(12 consejos en rotación: inglés, comunicación verbal y no verbal, preparación). Los marcados
+"oficial" enlazan a travel.state.gov / au.usembassy.gov / ustraveldocs.com (no se pudieron
+abrir automáticamente: 403, no se evade; links tomados de resultados de búsqueda de esos
+dominios). Los demás van como "consejo práctico, no regla oficial". Sin repetidos: el flujo
+guarda en static data los titulares usados (últimos 80) y contadores de país/consejo; solo se
+persiste en ejecuciones programadas, no en manuales.
+
+---
+
+## Feature: Pañuelo NOCTIVE · LATAM en la tienda (/bandanas)
+
+### Qué hace y quién lo usa
+Suma el pañuelo 90×90 al catálogo existente (`bandana_products`, Stripe Checkout
+alojado, AUD, solo Australia). Lo ven y compran los clientes en `/bandanas`.
+
+### Hallazgos (3-dic-2026)
+- Solo existe la imagen del rombo: `public/bandanas/noctive-latam-producto-web-3000px.jpg`
+  (3000x3000, sin commit). La vista plana 90x90 NO está en el proyecto.
+- El sitio no tiene carrito: cada producto se compra con cantidad + Checkout de Stripe.
+- La tienda cobra en AUD; la venta sigue cerrada (`ENVIO_AUD = null`).
+- Falta precio; falta política de devoluciones.
+
+### Propuesta (sujeta a OK)
+1. SQL (lo corre el usuario): insertar el producto, oculto (`active = false`).
+2. Ficha propia del pañuelo en `lib/bandanas/` (material, medidas, paleta,
+   cuidado), sin columnas nuevas; las bandanas no cambian.
+3. Galería con selector Rombo / Plana 90×90 y lupa al pasar el cursor.
+4. Paleta cromática y tabla de especificaciones en la página del producto.
+5. Aparece en el listado de /bandanas.
+
+### Archivos
+`supabase/` (SQL del insert), `lib/bandanas/` (ficha), `app/bandanas/[slug]/`
+(galería con selector + bloques), imágenes en `public/bandanas/`.
+
+### Estado: reemplazado por la actualización de abajo
+
+### Actualización 3-dic-2026: carrito completo
+Datos: precio 40 AUD; devolución = reembolso total, el cliente paga el envío de
+vuelta. Faltan: costo de envío (`ENVIO_AUD`), si es preventa, y aclarar las dos
+imágenes (rombo y plana no muestran el mismo estampado).
+Carrito: en el navegador (localStorage), cajón lateral, ícono con contador en la
+tienda. Checkout de Stripe con varias líneas; precios siempre desde la base de
+datos. SQL: `supabase/bandanas_carrito.sql` (columna `tipo`, tabla
+`bandana_order_items`, producto oculto). Webhook y correo al admin con el detalle.
+Antes de abrir la venta: costo de envío, filtro de n8n (`metadata.tipo != bandana`),
+compra real de prueba y su reembolso.
+### Estado: ESPERANDO QUE EL USUARIO EJECUTE EL SQL Y RESPONDA

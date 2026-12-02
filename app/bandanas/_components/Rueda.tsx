@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from 'react'
-import { RUEDA } from '@/lib/bandanas/config'
+import { RUEDA, RUEDA_ENLACES, RUEDA_NOMBRES } from '@/lib/bandanas/config'
 import { PALABRA, PALABRA_ALTO } from './palabra'
 
 /* Portada: anillo de cuadros que "rodea" la palabra BANDANAS.
@@ -54,13 +54,21 @@ function Cuadros({ id }: { id: string }) {
       {Array.from({ length: CUADROS }, (_, i) => {
         const n = i % RUEDA.length
         const foto = RUEDA[n]
-        return (
-          <g key={i} transform={`rotate(${(i * 360) / CUADROS})`}>
+        const enlace = RUEDA_ENLACES[n]
+        const dibujo = (
+          <>
             <path d={FORMA} fill={COLORES[n % COLORES.length]} />
             {foto && (
               <image href={foto} x={-ANCHO_CUADRO / 2} y={ARRIBA} width={ANCHO_CUADRO} height={ALTO_CUADRO}
                 preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id}-forma)`} />
             )}
+          </>
+        )
+        return (
+          <g key={i} transform={`rotate(${(i * 360) / CUADROS})`}>
+            {enlace ? (
+              <a href={enlace} data-cuadro aria-label={`Ver ${RUEDA_NOMBRES[n]}`} className="cursor-pointer">{dibujo}</a>
+            ) : dibujo}
           </g>
         )
       })}
@@ -104,6 +112,8 @@ export function Rueda({ lema }: { lema: string }) {
     let angulo = 0
     let velocidad = base
     let arrastre: number | null = null // ángulo del puntero mientras se arrastra
+    let inicio: { x: number; y: number; id: number } | null = null // pulsación que aún no es arrastre
+    let movido = false // hubo arrastre: el clic siguiente no debe abrir el enlace
     let antes = performance.now()
     let tAntes = antes
     let frame = 0
@@ -126,14 +136,27 @@ export function Rueda({ lema }: { lema: string }) {
       const r = el.getBoundingClientRect()
       return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI
     }
-    const baja = (e: PointerEvent) => {
-      if ((e.target as Element).closest('a')) return
+    const empezar = (e: PointerEvent) => {
       arrastre = anguloDe(e)
       velocidad = 0
       tAntes = performance.now()
       el.setPointerCapture(e.pointerId)
     }
+    const baja = (e: PointerEvent) => {
+      movido = false
+      const enlace = (e.target as Element).closest('a')
+      // Los cuadros-enlace dejan arrastrar; los demás enlaces (botón) no.
+      if (enlace && !enlace.hasAttribute('data-cuadro')) return
+      if (enlace) { inicio = { x: e.clientX, y: e.clientY, id: e.pointerId }; return }
+      empezar(e)
+    }
     const mueve = (e: PointerEvent) => {
+      if (inicio && arrastre === null) {
+        if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 6) return
+        inicio = null
+        movido = true
+        empezar(e)
+      }
       if (arrastre === null) return
       const a = anguloDe(e)
       const d = ((a - arrastre + 540) % 360) - 180
@@ -144,12 +167,18 @@ export function Rueda({ lema }: { lema: string }) {
       angulo = (angulo + d) % 360
       pintar()
     }
-    const suelta = () => { arrastre = null }
+    const suelta = () => { arrastre = null; inicio = null }
+    // Tras arrastrar, el clic que sigue no debe abrir el enlace del cuadro.
+    const clic = (e: MouseEvent) => {
+      if (movido && (e.target as Element).closest('[data-cuadro]')) { e.preventDefault(); e.stopPropagation() }
+      movido = false
+    }
 
     el.addEventListener('pointerdown', baja)
     el.addEventListener('pointermove', mueve)
     el.addEventListener('pointerup', suelta)
     el.addEventListener('pointercancel', suelta)
+    el.addEventListener('click', clic, true)
     // Fuera de pantalla no se anima (ahorra batería en el celular).
     const ojo = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
@@ -164,6 +193,7 @@ export function Rueda({ lema }: { lema: string }) {
       el.removeEventListener('pointermove', mueve)
       el.removeEventListener('pointerup', suelta)
       el.removeEventListener('pointercancel', suelta)
+      el.removeEventListener('click', clic, true)
     }
   }, [])
 
