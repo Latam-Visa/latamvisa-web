@@ -16,6 +16,7 @@ const RADIO = 250 // del centro del anillo al centro de cada rombo
 const MEDIA = 120 // media diagonal del rombo (punta a centro)
 const ESQUINA = 7 // redondeo de las puntas
 const VELOCIDAD = 4 // grados por segundo
+const FRENO = 0.6 // con el cursor encima, el giro baja a este porcentaje
 
 // Rombo centrado en (0,0) con las puntas redondeadas: arriba/abajo apunta al centro del anillo.
 function rombo() {
@@ -51,9 +52,11 @@ function Cuadros({ id }: { id: string }) {
         return (
           <g key={i} transform={`rotate(${(i * 360) / CUADROS}) translate(0 ${-RADIO})`}>
             <g data-tile={i} transform={`rotate(${-(i * 360) / CUADROS})`}>
-            {enlace ? (
-              <a href={enlace} data-cuadro aria-label={`Ver ${RUEDA_NOMBRES[n]}`} className="cursor-pointer">{dibujo}</a>
-            ) : dibujo}
+            <g data-escala={i} className="[transform-box:fill-box] origin-center transition-transform duration-300 ease-out motion-reduce:transition-none">
+              {enlace ? (
+                <a href={enlace} data-cuadro aria-label={`Ver ${RUEDA_NOMBRES[n]}`} className="cursor-pointer">{dibujo}</a>
+              ) : dibujo}
+            </g>
             </g>
           </g>
         )
@@ -95,8 +98,10 @@ export function Rueda({ lema }: { lema: string }) {
     const giros = Array.from(el.querySelectorAll<SVGGElement>('[data-giro]'))
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const base = quieto ? 0 : VELOCIDAD
+    let objetivo = base // velocidad a la que vuelve tras soltar; baja un poco con el cursor encima
     let angulo = 0
     let velocidad = base
+    let activo: string | null = null // rombo bajo el cursor
     let arrastre: number | null = null // ángulo del puntero mientras se arrastra
     let inicio: { x: number; y: number; id: number } | null = null // pulsación que aún no es arrastre
     let movido = false // hubo arrastre: el clic siguiente no debe abrir el enlace
@@ -116,7 +121,7 @@ export function Rueda({ lema }: { lema: string }) {
       antes = t
       if (arrastre === null) {
         // inercia: tras soltar, vuelve poco a poco a la velocidad base
-        velocidad += (base - velocidad) * Math.min(1, dt * 2)
+        velocidad += (objetivo - velocidad) * Math.min(1, dt * 2)
         angulo = (angulo + velocidad * dt) % 360
         pintar()
       }
@@ -127,7 +132,23 @@ export function Rueda({ lema }: { lema: string }) {
       const r = el.getBoundingClientRect()
       return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI
     }
+    // El aumento se aplica a las dos copias del anillo (la de atrás y la de adelante) a la vez.
+    const escalas = Array.from(el.querySelectorAll<SVGGElement>('[data-escala]'))
+    const marcar = (idx: string | null) => {
+      if (idx === activo) return
+      activo = idx
+      objetivo = idx === null ? base : base * FRENO
+      escalas.forEach((g) => {
+        g.classList.toggle('scale-[1.12]', g.dataset.escala === idx) // aumento del rombo
+      })
+    }
+    const sobre = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || arrastre !== null) return
+      const t = (e.target as Element).closest('[data-tile]') as SVGGElement | null
+      marcar(t?.dataset.tile ?? null)
+    }
     const empezar = (e: PointerEvent) => {
+      marcar(null)
       arrastre = anguloDe(e)
       velocidad = 0
       tAntes = performance.now()
@@ -142,6 +163,7 @@ export function Rueda({ lema }: { lema: string }) {
       empezar(e)
     }
     const mueve = (e: PointerEvent) => {
+      sobre(e)
       if (inicio && arrastre === null) {
         if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 6) return
         inicio = null
@@ -170,6 +192,8 @@ export function Rueda({ lema }: { lema: string }) {
     el.addEventListener('pointerup', suelta)
     el.addEventListener('pointercancel', suelta)
     el.addEventListener('click', clic, true)
+    const fuera = () => marcar(null)
+    el.addEventListener('pointerleave', fuera)
     // Fuera de pantalla no se anima (ahorra batería en el celular).
     const ojo = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
@@ -185,6 +209,7 @@ export function Rueda({ lema }: { lema: string }) {
       el.removeEventListener('pointerup', suelta)
       el.removeEventListener('pointercancel', suelta)
       el.removeEventListener('click', clic, true)
+      el.removeEventListener('pointerleave', fuera)
     }
   }, [])
 
