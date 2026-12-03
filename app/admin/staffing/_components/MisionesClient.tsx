@@ -645,10 +645,10 @@ export function MisionesClient({ city }: { city: CityKey }) {
           )}
           {ver('Brisbane') && (
             <li className="p-5 text-[13.5px] leading-relaxed text-[#2A2A24]">
-              <p className="font-bold text-[#0d2b0d]">Vasos / glassware (Matheus, con la van)</p>
-              <p className="mt-1">Proveedor: <strong>Excel Event Hire, 229 Orchard Rd, Richlands</strong>. Horario: lun, mar, mié y jue 9:00-16:00 · <strong>vie 9:00-15:30</strong> · sáb y dom cerrado. Cristian no puede el viernes (Cartier 10:00-17:00).</p>
-              <p className="mt-1">Plan: <strong>vie 4/12 y vie 11/12</strong> Matheus recoge en Richlands y deja en Fendi · <strong>lun 7/12 y lun 14/12</strong> Matheus recoge en la ciudad y devuelve a Richlands antes de las 16:00 (los lunes Cristian no trabaja).</p>
-              <p className="mt-1">Por confirmar con Breno: reparto de los $150 por fecha (sugerido ~$50-60 Cristian canapés, ~$90-100 Matheus vidrio), uso de la van (dónde se guarda, combustible, seguro), dónde se guardan los vasos del viernes al sábado y que los Uber se reembolsan. Decirle que el 4/12 no necesita a Cristian.</p>
+              <p className="font-bold text-[#0d2b0d]">Vasos / glassware (sin responsable)</p>
+              <p className="mt-1">Proveedor: <strong>Excel Event Hire, 229 Orchard Rd, Richlands</strong>. Horario: lun, mar, mié y jue 9:00-16:00 · <strong>vie 9:00-15:30</strong> · sáb y dom cerrado. Cristian no puede los viernes (turnos en boutique) ni los lunes (otro trabajo).</p>
+              <p className="mt-1">Fechas: <strong>vie 4/12 y vie 11/12</strong> recoger en Richlands y dejar en Fendi (Richlands cierra a las 15:30) · <strong>lun 7/12 y lun 14/12</strong> recoger en la ciudad y devolver a Richlands antes de las 16:00.</p>
+              <p className="mt-1"><strong>Matheus ya no participa</strong> (hacía esto con su van): falta definir <strong>quién lo hace y cómo se transporta</strong>. Confirmar con Breno el reparto de los $150 por fecha, dónde se guardan los vasos del viernes al sábado y que el transporte se reembolsa. Decirle que el 4/12 no necesita a Cristian.</p>
             </li>
           )}
           {ver('Brisbane') && (
