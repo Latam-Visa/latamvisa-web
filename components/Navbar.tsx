@@ -7,6 +7,7 @@ import Image from 'next/image'
 
 const navLinks = [
   { label: 'Servicios', href: '#servicios' },
+  { label: 'Reagendar cita USA', href: '/reagendamiento-usa' },
   { label: 'Viajes', href: '/viajes' },
   { label: 'Bandanas', href: '/bandanas' },
   { label: 'Proceso', href: '#proceso' },

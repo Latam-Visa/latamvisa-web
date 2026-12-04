@@ -10,6 +10,7 @@ import { emailsDelPago } from '@/lib/portal/aplicantes'
 import { nombrePaisPortal } from '@/lib/portal/textos'
 import { SITIO } from '@/lib/portal/supabase'
 import { registrarOrdenBandana } from '@/lib/bandanas/orden'
+import { procesarPagoReagendamiento } from '@/lib/reagendamiento/webhook'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -175,6 +176,21 @@ export async function POST(req: Request) {
     } catch (err: any) {
       console.error(`Webhook signature verification failed: ${err.message}`)
       return NextResponse.json({ error: `Webhook Error: ${err.message}` }, { status: 400 })
+    }
+
+    // Reagendamiento de cita USA: va antes del flujo de visas/portal para no
+    // crear cuenta del portal ni enviar correos de formulario de visa.
+    if (
+      (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') &&
+      (event.data.object as Stripe.Checkout.Session).metadata?.destino === 'reagendamiento-usa'
+    ) {
+      try {
+        await procesarPagoReagendamiento(event.data.object as Stripe.Checkout.Session, resend)
+      } catch (e) {
+        console.error('[REAGENDAMIENTO] Error procesando pago:', e)
+        return NextResponse.json({ error: 'No se pudo procesar el reagendamiento' }, { status: 500 })
+      }
+      return NextResponse.json({ received: true }, { status: 200 })
     }
 
     // Tienda de bandanas: va primero y sale aquí. Los flujos de visas de abajo

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ClipboardList, Lightbulb, Languages, Receipt, CalendarClock, GraduationCap, CalendarRange, Handshake, ArrowRight, type LucideIcon } from 'lucide-react'
+import { ClipboardList, Lightbulb, Languages, Receipt, CalendarClock, CalendarCheck2, GraduationCap, CalendarRange, Handshake, ArrowRight, type LucideIcon } from 'lucide-react'
 
 const Antigravity = dynamic(() => import('@/components/Antigravity'), { ssr: false })
 
@@ -29,6 +29,7 @@ interface AdminHomeHubProps {
   cotizacionesPendientesCount: number
   cotizacionesEstudioCount: number
   staffingGapsCount: number
+  reagendamientosCount: number
   // Resumen de Deadlines: solo llega si el dueño desbloqueó (cookie firmada válida).
   deadlines?: { atrasadas: number; proximoHito: string | null } | null
 }
@@ -43,7 +44,7 @@ interface HubCardData {
   countLabel?: string
 }
 
-export function AdminHomeHub({ solicitudesCount, ideasPendingCount, traduccionesCount, cotizacionesPendientesCount, cotizacionesEstudioCount, staffingGapsCount, deadlines }: AdminHomeHubProps) {
+export function AdminHomeHub({ solicitudesCount, ideasPendingCount, traduccionesCount, cotizacionesPendientesCount, cotizacionesEstudioCount, staffingGapsCount, reagendamientosCount, deadlines }: AdminHomeHubProps) {
   const cards: HubCardData[] = [
     {
       href: '/admin/solicitudes',
@@ -52,6 +53,14 @@ export function AdminHomeHub({ solicitudesCount, ideasPendingCount, traducciones
       subtitle: 'Revisa y gestiona las solicitudes de visa',
       count: solicitudesCount,
       countLabel: solicitudesCount === 1 ? 'solicitud' : 'solicitudes',
+    },
+    {
+      href: '/admin/reagendamientos',
+      icon: CalendarCheck2,
+      title: 'Reagendamientos',
+      subtitle: 'Gestiona citas de visa de EE.UU. en Australia, estados y notas',
+      count: reagendamientosCount,
+      countLabel: reagendamientosCount === 1 ? 'activo' : 'activos',
     },
     {
       href: '/admin/ideas',

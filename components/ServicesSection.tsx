@@ -397,6 +397,25 @@ export default function ServicesSection() {
               </div>
             ))}
           </div>
+
+          {/* Acceso directo al servicio de reagendamiento de cita USA en Australia */}
+          <div className="mt-6 pt-6 border-t border-[#E0E0E0] flex flex-col sm:flex-row items-center justify-between gap-4 relative z-10">
+            <div className="text-center sm:text-left">
+              <p className="font-monument font-bold text-xs uppercase tracking-wider text-[#2F4A00]">
+                ¿Ya aplicaste a la visa de EE.UU. y tu cita quedó muy lejos?
+              </p>
+              <p className="font-funnel text-sm text-[#404040] mt-0.5">
+                Buscamos una fecha más próxima en Sydney, Melbourne, Perth o Canberra.
+              </p>
+            </div>
+            <a
+              href="/reagendamiento-usa"
+              className="shrink-0 inline-flex items-center gap-2 rounded-full bg-[#C8FF00] px-5 py-2.5 font-monument font-black text-[10px] uppercase tracking-widest text-[#111111] hover:bg-[#b5eb00] transition-colors shadow-sm no-underline"
+            >
+              Reagendar cita USA
+              <ArrowRight size={13} />
+            </a>
+          </div>
         </div>
 
         {/* ── ESTUDIANTE ───────────────────────────────────────────────────── */}

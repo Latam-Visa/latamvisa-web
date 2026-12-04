@@ -72,6 +72,8 @@ const nextConfig = {
       '/aplicar/turismo-schengen': REACT_PDF,
       // La narrativa de Finanzas lee los principios del disco.
       '/finanzas/plan': ['./lib/finanzas/principios.md'],
+      // Los términos de reagendamiento se leen del disco tal cual.
+      '/reagendamiento-usa/terminos': ['./content/terminos-reagendamiento.md'],
     },
   },
   async redirects() {
