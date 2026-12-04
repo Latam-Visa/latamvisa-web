@@ -88,9 +88,9 @@ function Escena({ id, ancho, anchoPalabra, escala = 1, estirado = 1, className }
           <path d={PALABRA} fill="#FFFFFF" opacity="0.22" filter={`url(#${id}-halo)`} />
           <path d={PALABRA} fill="#FFFFFF" />
           {/* rayo de luz que rodea los bordes de las letras */}
-          <path data-brillo d={PALABRA} fill="none" stroke="#C8FF00" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round"
+          <path data-brillo d={PALABRA} fill="none" stroke="#C8FF00" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"
             strokeDasharray={`70 ${BRILLO_CICLO - 70}`} opacity="0.6" filter={`url(#${id}-destello)`} />
-          <path data-brillo d={PALABRA} fill="none" stroke="#C8FF00" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"
+          <path data-brillo d={PALABRA} fill="none" stroke="#C8FF00" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round"
             strokeDasharray={`70 ${BRILLO_CICLO - 70}`} />
         </g>
       </svg>
@@ -237,8 +237,8 @@ export function Rueda({ lema }: { lema: string }) {
   return (
     <div className="mx-auto w-full max-w-[1240px]">
       <div ref={raiz} className="relative w-full cursor-grab touch-pan-y select-none active:cursor-grabbing">
-        <Escena id="ancha" ancho={1300} anchoPalabra={1240} estirado={0.865} className="relative hidden sm:block" />
-        <Escena id="movil" ancho={730} anchoPalabra={724} escala={0.8} estirado={0.9} className="relative sm:hidden" />
+        <Escena id="ancha" ancho={1300} anchoPalabra={1240} estirado={1} className="relative hidden sm:block" />
+        <Escena id="movil" ancho={730} anchoPalabra={724} escala={0.8} estirado={1} className="relative sm:hidden" />
       </div>
       <div className="flex flex-col items-center px-6 pt-3 text-center sm:pt-5">
         <p className="max-w-[320px] text-[14px] font-bold leading-tight text-[#F5F1E6] sm:max-w-none sm:text-[clamp(16px,1.9vw,22px)]">{lema}</p>
