@@ -65,8 +65,6 @@ export default function ReagendamientoForm({ initialPrices }: Props) {
   const [diasAviso, setDiasAviso] = useState<number>(DEFAULT_DIAS_AVISO)
   const [ventanaInicio, setVentanaInicio] = useState<string>(inicioPorDefecto)
   const [ventanaFin, setVentanaFin] = useState<string>(finPorDefecto)
-  const [tieneCitaActual, setTieneCitaActual] = useState<boolean>(false)
-  const [fechaCitaActual, setFechaCitaActual] = useState<string>('')
   const [requisitosConfirmados, setRequisitosConfirmados] = useState<boolean>(false)
   const [nombre, setNombre] = useState<string>('')
   const [email, setEmail] = useState<string>('')
@@ -115,8 +113,6 @@ export default function ReagendamientoForm({ initialPrices }: Props) {
     if (typeof draft.dias_aviso === 'number') setDiasAviso(draft.dias_aviso)
     if (draft.ventana_inicio) setVentanaInicio(draft.ventana_inicio)
     if (draft.ventana_fin) setVentanaFin(draft.ventana_fin)
-    if (typeof draft.tiene_cita_actual === 'boolean') setTieneCitaActual(draft.tiene_cita_actual)
-    if (draft.fecha_cita_actual) setFechaCitaActual(draft.fecha_cita_actual)
     if (typeof draft.requisitos_confirmados === 'boolean') {
       setRequisitosConfirmados(draft.requisitos_confirmados)
     }
@@ -187,8 +183,8 @@ export default function ReagendamientoForm({ initialPrices }: Props) {
       ventana_inicio: ventanaInicio,
       ventana_fin: ventanaFin,
       dias_aviso: diasAviso,
-      tiene_cita_actual: tieneCitaActual,
-      fecha_cita_actual: tieneCitaActual ? fechaCitaActual : '',
+      tiene_cita_actual: true,
+      fecha_cita_actual: '',
       requisitos_confirmados: requisitosConfirmados,
       nombre: nombre.trim(),
       email: email.trim().toLowerCase(),
@@ -600,65 +596,6 @@ export default function ReagendamientoForm({ initialPrices }: Props) {
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{errores.ventana_fin}</span>
                   </p>
-                )}
-              </div>
-
-              {/* ¿Ya tienes cita? */}
-              <div className="pt-2 border-t border-[#F0F0EA] space-y-3">
-                <span className="text-sm font-medium text-[#525252] block">
-                  ¿Ya tienes cita agendada actualmente? <span className="text-[#DC2626]">*</span>
-                </span>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setTieneCitaActual(true)}
-                    className={`min-h-[46px] rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors ${
-                      tieneCitaActual
-                        ? 'bg-[#F2FBDD] border-[#5B6A00] text-[#2F4A00]'
-                        : 'bg-white border-[#E5E5E5] text-[#525252] hover:bg-[#F5F5F0]'
-                    }`}
-                  >
-                    Sí, ya tengo cita
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTieneCitaActual(false)
-                      setFechaCitaActual('')
-                      limpiarError('fecha_cita_actual')
-                    }}
-                    className={`min-h-[46px] rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors ${
-                      !tieneCitaActual
-                        ? 'bg-[#F2FBDD] border-[#5B6A00] text-[#2F4A00]'
-                        : 'bg-white border-[#E5E5E5] text-[#525252] hover:bg-[#F5F5F0]'
-                    }`}
-                  >
-                    No todavía
-                  </button>
-                </div>
-
-                {tieneCitaActual && (
-                  <div className="flex flex-col gap-1.5 pt-1">
-                    <label htmlFor="fecha_cita_actual" className="text-sm font-medium text-[#525252]">
-                      Fecha actual de tu cita <span className="text-[#DC2626]">*</span>
-                    </label>
-                    <input
-                      id="fecha_cita_actual"
-                      type="date"
-                      value={fechaCitaActual}
-                      onChange={(e) => {
-                        setFechaCitaActual(e.target.value)
-                        limpiarError('fecha_cita_actual')
-                      }}
-                      className={INPUT_CLASS}
-                    />
-                    {errores.fecha_cita_actual && (
-                      <p className="text-xs text-[#DC2626] flex items-center gap-1">
-                        <AlertCircle className="w-4 h-4 shrink-0" />
-                        {errores.fecha_cita_actual}
-                      </p>
-                    )}
-                  </div>
                 )}
               </div>
             </section>

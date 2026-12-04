@@ -176,7 +176,7 @@ export const reagendamientoBaseSchema = z
       .max(MAX_DIAS_AVISO, 'Máximo 30 días.'),
     ventana_inicio: z.string().regex(ISO_DATE_RE, 'Escoge una fecha de inicio válida.'),
     ventana_fin: z.string().regex(ISO_DATE_RE, 'Escoge una fecha de fin válida.'),
-    tiene_cita_actual: z.boolean(),
+    tiene_cita_actual: z.boolean().optional().default(true),
     fecha_cita_actual: z.string().optional().nullable(),
     requisitos_confirmados: z.boolean().refine((v) => v === true, {
       message: 'Debes confirmar que ya cumples con los requisitos previos.',
@@ -207,17 +207,6 @@ export const reagendamientoBaseSchema = z
         path: ['ventana_fin'],
         message: 'La ventana debe ser de mínimo 100 días. Para ventanas más cortas te cotizamos por WhatsApp.',
       })
-    }
-
-    if (data.tiene_cita_actual) {
-      const f = (data.fecha_cita_actual || '').trim()
-      if (!ISO_DATE_RE.test(f)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['fecha_cita_actual'],
-          message: 'Indica la fecha actual de tu cita.',
-        })
-      }
     }
   })
 

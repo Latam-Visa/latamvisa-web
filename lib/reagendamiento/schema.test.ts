@@ -16,17 +16,17 @@ import {
 } from './emails'
 
 const PRECIOS: PrecioReagendamiento[] = [
-  { num_ciudades: 1, precio_primera_persona_aud: 329, precio_persona_adicional_aud: 279, activo: true },
-  { num_ciudades: 2, precio_primera_persona_aud: 269, precio_persona_adicional_aud: 229, activo: true },
-  { num_ciudades: 3, precio_primera_persona_aud: 229, precio_persona_adicional_aud: 179, activo: true },
-  { num_ciudades: 4, precio_primera_persona_aud: 199, precio_persona_adicional_aud: 159, activo: true },
+  { num_ciudades: 1, precio_primera_persona_aud: 330, precio_persona_adicional_aud: 280, activo: true },
+  { num_ciudades: 2, precio_primera_persona_aud: 270, precio_persona_adicional_aud: 230, activo: true },
+  { num_ciudades: 3, precio_primera_persona_aud: 230, precio_persona_adicional_aud: 180, activo: true },
+  { num_ciudades: 4, precio_primera_persona_aud: 200, precio_persona_adicional_aud: 160, activo: true },
 ]
 
 describe('reagendamiento pricing & validation', () => {
   it('calcula precio correctamente según ciudades y personas', () => {
-    expect(calcularPrecioReagendamiento(PRECIOS, 1, 1)?.totalAud).toBe(329)
-    expect(calcularPrecioReagendamiento(PRECIOS, 1, 3)?.totalAud).toBe(329 + 2 * 279)
-    expect(calcularPrecioReagendamiento(PRECIOS, 4, 2)?.totalAud).toBe(199 + 159)
+    expect(calcularPrecioReagendamiento(PRECIOS, 1, 1)?.totalAud).toBe(330)
+    expect(calcularPrecioReagendamiento(PRECIOS, 1, 3)?.totalAud).toBe(330 + 2 * 280)
+    expect(calcularPrecioReagendamiento(PRECIOS, 4, 2)?.totalAud).toBe(200 + 160)
     expect(calcularPrecioReagendamiento(PRECIOS, 0, 1)).toBeNull()
   })
 

@@ -151,7 +151,9 @@ export function construirCorreoAdminReagendamiento(
     ['Ciudades', `${ciudades} (${row.consulados.length})`],
     ['Ventana de fechas', ventana],
     ['Días mínimos aviso', String(row.dias_aviso)],
-    ['¿Ya tiene cita?', row.tiene_cita_actual ? `Sí (${formatearFechaCorta(row.fecha_cita_actual)})` : 'No'],
+    ...(row.fecha_cita_actual
+      ? [['Fecha cita actual', formatearFechaCorta(row.fecha_cita_actual)] as [string, string]]
+      : []),
     ['Requisitos DS-160/MRV', row.requisitos_confirmados ? 'Confirmados' : 'No'],
     ['Términos', `v${row.terminos_version} · ${new Date(row.terminos_aceptados_at).toLocaleString('es-CO', { timeZone: 'Australia/Brisbane', dateStyle: 'medium', timeStyle: 'short' })} (Brisbane)`],
     ['Total pagado', total],

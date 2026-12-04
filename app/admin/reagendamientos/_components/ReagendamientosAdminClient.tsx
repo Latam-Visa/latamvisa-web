@@ -218,12 +218,12 @@ export function ReagendamientosAdminClient({ initialRows }: Props) {
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#FAFAF7] border border-[#EFEFE8] p-3">
-                    <div className="text-xs text-[#525252] mb-0.5">Aviso / Cita actual</div>
+                    <div className="text-xs text-[#525252] mb-0.5">Días de aviso</div>
                     <div className="font-semibold text-[#111111]">
-                      {row.dias_aviso}d aviso ·{' '}
-                      {row.tiene_cita_actual
-                        ? `Cita: ${formatearFechaCorta(row.fecha_cita_actual)}`
-                        : 'Sin cita aún'}
+                      {row.dias_aviso} {row.dias_aviso === 1 ? 'día' : 'días'}
+                      {row.fecha_cita_actual
+                        ? ` · Cita: ${formatearFechaCorta(row.fecha_cita_actual)}`
+                        : ''}
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#FAFAF7] border border-[#EFEFE8] p-3">
