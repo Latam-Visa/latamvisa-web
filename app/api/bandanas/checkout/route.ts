@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { isUuid } from '@/lib/staffing'
-import { BANNER_PREVENTA, ENVIO_AUD, MAX_CANTIDAD } from '@/lib/bandanas/config'
+import { BANNER_PREVENTA, ENVIO_AUD, MAX_CANTIDAD, MAX_PRODUCTOS_CARRITO } from '@/lib/bandanas/config'
+import { codificarItems, type ItemOrden } from '@/lib/bandanas/items'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -10,36 +11,58 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request) {
   if (ENVIO_AUD === null) return NextResponse.json({ error: 'La preventa todavía no está abierta.' }, { status: 403 })
   try {
-    const { productId, quantity } = await req.json()
-    if (!isUuid(productId) || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_CANTIDAD) {
+    const body = await req.json()
+    // Carrito: { items: [{ productId, quantity }] }. También acepta un solo producto: { productId, quantity }.
+    const crudos: unknown[] = Array.isArray(body?.items) ? body.items : [{ productId: body?.productId, quantity: body?.quantity }]
+    const cantidades = new Map<string, number>()
+    for (const it of crudos as { productId?: unknown; quantity?: unknown }[]) {
+      if (!isUuid(it?.productId) || !Number.isInteger(it?.quantity) || (it.quantity as number) < 1 || (it.quantity as number) > MAX_CANTIDAD) {
+        return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 })
+      }
+      cantidades.set(it.productId, Math.min(MAX_CANTIDAD, (cantidades.get(it.productId) || 0) + (it.quantity as number)))
+    }
+    if (cantidades.size < 1 || cantidades.size > MAX_PRODUCTOS_CARRITO) {
       return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 })
     }
+
     // El precio sale siempre de la base de datos, nunca del navegador.
-    const { data: p, error } = await supabaseAdmin
+    const { data: productos, error } = await supabaseAdmin
       .from('bandana_products')
-      .select('id, slug, name, price_aud, images')
-      .eq('id', productId)
+      .select('id, slug, name, price_aud, images, tipo')
+      .in('id', Array.from(cantidades.keys()))
       .eq('active', true)
-      .maybeSingle()
     if (error) throw new Error(error.message)
-    if (!p) return NextResponse.json({ error: 'Este diseño ya no está disponible.' }, { status: 404 })
+    if (!productos || productos.length !== cantidades.size) {
+      return NextResponse.json({ error: 'Algún producto del carrito ya no está disponible.' }, { status: 404 })
+    }
 
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string)
     const sitio = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latamvisatravel.com'
+    const items: ItemOrden[] = productos.map((p) => ({
+      productId: p.id,
+      quantity: cantidades.get(p.id)!,
+      unitCents: Math.round(Number(p.price_aud) * 100),
+    }))
     // `tipo: bandana` separa estas ventas de las de visas (webhook y n8n).
-    const metadata = { tipo: 'bandana', product_id: p.id, quantity: String(quantity) }
-    const foto = (p.images as string[] | null)?.[0]
+    const metadata = { tipo: 'bandana', items: codificarItems(items) }
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
-      line_items: [{
-        quantity,
-        price_data: {
-          currency: 'aud',
-          unit_amount: Math.round(Number(p.price_aud) * 100),
-          product_data: { name: `Bandana ${p.name} (preventa)`, ...(foto?.startsWith('https://') ? { images: [foto] } : {}) },
-        },
-      }],
+      line_items: productos.map((p) => {
+        const foto = (p.images as string[] | null)?.[0]
+        const url = foto?.startsWith('/') ? `${sitio}${foto}` : foto
+        return {
+          quantity: cantidades.get(p.id)!,
+          price_data: {
+            currency: 'aud',
+            unit_amount: Math.round(Number(p.price_aud) * 100),
+            product_data: {
+              name: `${p.tipo === 'bandana' ? 'Bandana ' : ''}${p.name} (preventa)`,
+              ...(url?.startsWith('https://') ? { images: [url] } : {}),
+            },
+          },
+        }
+      }),
       shipping_address_collection: { allowed_countries: ['AU'] },
       shipping_options: [{
         shipping_rate_data: {
@@ -53,7 +76,7 @@ export async function POST(req: Request) {
       metadata,
       payment_intent_data: { metadata },
       success_url: `${sitio}/bandanas/gracias`,
-      cancel_url: `${sitio}/bandanas/cancelado?d=${p.slug}`,
+      cancel_url: `${sitio}/bandanas/cancelado${productos.length === 1 ? `?d=${productos[0].slug}` : ''}`,
     })
     return NextResponse.json({ url: session.url })
   } catch (e) {

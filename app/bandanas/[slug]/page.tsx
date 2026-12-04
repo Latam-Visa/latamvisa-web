@@ -4,7 +4,7 @@ import { LEMA, precio } from '@/lib/bandanas/config'
 import { buscarBandana } from '@/lib/bandanas/datos'
 import { ESPECIFICACIONES, PALETA, PANUELO_SLUG } from '@/lib/bandanas/panuelo'
 import { Galeria } from './Galeria'
-import { Comprar } from './Comprar'
+import { AgregarAlCarrito } from './AgregarAlCarrito'
 import { CopiarHex } from './CopiarHex'
 import { PanueloInteractivo } from './PanueloInteractivo'
 
@@ -92,7 +92,7 @@ export default async function BandanaPage({ params }: { params: { slug: string }
           <h1 className="text-[20px]">{p.name}</h1>
           <p className="mt-1 text-[18px] font-bold">{precio(p.price_aud)}</p>
           <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-black/70">{p.description || LEMA}</p>
-          <Comprar productId={p.id} price={Number(p.price_aud)} />
+          <AgregarAlCarrito p={p} />
         </div>
       </div>
     </div>

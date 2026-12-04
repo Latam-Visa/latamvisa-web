@@ -6,7 +6,8 @@
 export const ENVIO_AUD: number | null = null
 
 export const VENTA_ABIERTA = ENVIO_AUD !== null
-export const MAX_CANTIDAD = 10
+export const MAX_CANTIDAD = 10 // por producto
+export const MAX_PRODUCTOS_CARRITO = 8 // productos distintos por pedido (cabe en la metadata de Stripe)
 export const BANNER_PREVENTA = 'PREVENTA — Entrega estimada en 4–6 semanas. Si no se produce, te devolvemos el 100%.'
 export const LEMA = 'Bandana latina para correr, tomar café y parchar.'
 

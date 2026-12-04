@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { useRef, useState } from 'react'
 import { precio, type Bandana } from '@/lib/bandanas/config'
 import { FIGURAS, PANUELO, ZONAS, type Zona, type ZonaId } from '@/lib/bandanas/panuelo'
-import { Comprar } from './Comprar'
+import { AgregarAlCarrito } from './AgregarAlCarrito'
 
 type Modo = 'rombo' | 'plana' | 'lupa'
 const MODOS: { id: Modo; etiqueta: string }[] = [
@@ -103,7 +103,7 @@ export function PanueloInteractivo({ p, rombo, plana }: { p: Bandana; rombo: str
             <p className="mt-4 text-[14.5px] leading-[1.7] text-[#111317]/75">{PANUELO.descripcion}</p>
 
             <div className="mt-6 border-t border-[#E6E5DF] pt-2 text-[#111317]">
-              <Comprar productId={p.id} price={Number(p.price_aud)} />
+              <AgregarAlCarrito p={p} />
             </div>
             <dl className="mt-6 divide-y divide-[#E6E5DF] border-y border-[#E6E5DF] text-[13px]">
               <div className="py-3"><dt className="font-semibold uppercase tracking-[0.12em]">Envío</dt><dd className="mt-1 text-[#111317]/70">{PANUELO.envio}</dd></div>
