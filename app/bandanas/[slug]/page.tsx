@@ -2,18 +2,20 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { LEMA, precio } from '@/lib/bandanas/config'
 import { buscarBandana } from '@/lib/bandanas/datos'
-import { FICHAS } from '@/lib/bandanas/fichas'
+import { ESPECIFICACIONES, PALETA, PANUELO_SLUG } from '@/lib/bandanas/panuelo'
 import { Galeria } from './Galeria'
-import { GaleriaVistas } from './GaleriaVistas'
 import { Comprar } from './Comprar'
+import { CopiarHex } from './CopiarHex'
+import { PanueloInteractivo } from './PanueloInteractivo'
 
 export const revalidate = 60
 
-// Clases completas para que Tailwind las encuentre (no se arman con texto).
+// Clases completas (Tailwind solo ve las que están escritas enteras en app/).
 const FONDO: Record<string, string> = {
   '#0B0B0B': 'bg-[#0B0B0B]',
   '#EFECE3': 'bg-[#EFECE3]',
   '#B9B3A8': 'bg-[#B9B3A8]',
+  '#F5F3EC': 'bg-[#F5F3EC]',
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
@@ -24,49 +26,75 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 export default async function BandanaPage({ params }: { params: { slug: string } }) {
   const p = await buscarBandana(params.slug)
   if (!p) notFound()
-  const ficha = FICHAS[p.slug]
+
+  // El pañuelo tiene su propia página (visor, zonas, paleta y ficha técnica).
+  if (p.slug === PANUELO_SLUG && p.images.length >= 2) {
+    return (
+      <div className="bg-white text-[#111317]">
+        <PanueloInteractivo p={p} rombo={p.images[0]} plana={p.images[1]} />
+
+        <section className="border-t border-[#ECEBE6] bg-white">
+          <div className="mx-auto max-w-[1240px] px-5 py-14 lg:px-10 lg:py-20">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#111317]/55">02. Paleta Cromática</p>
+            <h2 className="mt-3 text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">Monocromía en Negro, Crema y Topo</h2>
+            <p className="mt-3 max-w-[620px] text-[14.5px] leading-[1.7] text-[#111317]/70">
+              Cuatro tonos equilibrados para combinar con cualquier prenda, estampados sobre satín de seda de brillo suave.
+            </p>
+            <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
+              {PALETA.map((c) => (
+                <li key={c.hex}>
+                  <div className={`aspect-[4/3] border border-[#E6E5DF] ${FONDO[c.hex] ?? ''}`} />
+                  <h3 className="mt-4 text-[15px] font-semibold">{c.nombre}</h3>
+                  <p className="mt-1 text-[13px] leading-[1.6] text-[#111317]/70">{c.uso}</p>
+                  <p className="mt-2 flex items-baseline gap-3 text-[12px] text-[#111317]/55">
+                    <CopiarHex hex={c.hex} />
+                    <span>{c.pantone}</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="border-t border-[#ECEBE6] bg-[#FAF9F7]">
+          <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 lg:grid-cols-12 lg:gap-16 lg:px-10 lg:py-20">
+            <div className="lg:col-span-4">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#111317]/55">03. Especificaciones</p>
+              <h2 className="mt-3 text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">Ficha Técnica del Pañuelo</h2>
+              <p className="mt-4 text-[14.5px] leading-[1.7] text-[#111317]/70">
+                Satín de seda 16-momme con dobladillo enrollado a mano. La caída es fluida y el brillo, suave y satinado.
+              </p>
+              <p className="mt-8 border-t border-[#E6E5DF] pt-5 text-[13px] text-[#111317]/55">Secuencia en los 4 Lados:</p>
+              <p className="mt-1 text-[18px] font-semibold leading-snug tracking-[-0.01em]">NOCTIVE · LATAM · NOCTIVE</p>
+            </div>
+            <dl className="divide-y divide-[#E6E5DF] border-y border-[#E6E5DF] lg:col-span-8">
+              {ESPECIFICACIONES.map((e) => (
+                <div key={e.clave} className="grid gap-1 py-4 sm:grid-cols-[200px_1fr] sm:gap-6">
+                  <dt className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#111317]/55">{e.clave}</dt>
+                  <dd>
+                    <p className="text-[15px] font-semibold">{e.valor}</p>
+                    <p className="mt-1 text-[13.5px] leading-[1.65] text-[#111317]/70">{e.detalle}</p>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      </div>
+    )
+  }
+
   return (
     <div className="bg-[#F3F1EC] text-black">
       <div className="mx-auto grid max-w-[1200px] lg:grid-cols-[1.3fr_1fr] lg:gap-10 lg:px-10 lg:py-10">
-        {ficha ? <GaleriaVistas images={p.images} vistas={ficha.vistas} name={p.name} /> : <Galeria images={p.images} name={p.name} />}
+        <Galeria images={p.images} name={p.name} />
         <div className="bg-white px-5 py-7 lg:self-start lg:px-8">
-          {ficha && <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.15em] text-black/45">{ficha.categoria}</p>}
           <h1 className="text-[20px]">{p.name}</h1>
           <p className="mt-1 text-[18px] font-bold">{precio(p.price_aud)}</p>
           <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-black/70">{p.description || LEMA}</p>
           <Comprar productId={p.id} price={Number(p.price_aud)} />
-          {ficha && (
-            <dl className="mt-6 divide-y divide-black/15 border-y border-black/15 text-[13px]">
-              <div className="py-3"><dt className="font-bold uppercase tracking-[0.12em]">Envío</dt><dd className="mt-1 text-black/70">{ficha.envio}</dd></div>
-              <div className="py-3"><dt className="font-bold uppercase tracking-[0.12em]">Devoluciones</dt><dd className="mt-1 text-black/70">{ficha.devoluciones}</dd></div>
-            </dl>
-          )}
         </div>
       </div>
-      {ficha && (
-        <div className="mx-auto max-w-[1200px] px-5 pb-16 pt-6 lg:px-10">
-          <section aria-labelledby="paleta" className="border-t border-black/15 py-10">
-            <h2 id="paleta" className="text-[12px] font-bold uppercase tracking-[0.15em]">Paleta cromática</h2>
-            <ul className="mt-6 grid grid-cols-3 gap-3 sm:gap-6">
-              {ficha.paleta.map((c) => (
-                <li key={c.hex}>
-                  <div className={`aspect-[4/3] border border-black/15 ${FONDO[c.hex] ?? ''}`} />
-                  <p className="mt-3 text-[13px] font-bold sm:text-[14px]">{c.nombre}</p>
-                  <p className="text-[11px] text-black/60 sm:text-[12px]">{c.hex}<span className="block sm:inline"><span className="hidden sm:inline"> · </span>{c.pantone}</span></p>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section aria-labelledby="specs" className="border-t border-black/15 py-10">
-            <h2 id="specs" className="text-[12px] font-bold uppercase tracking-[0.15em]">Especificaciones y cuidado</h2>
-            <dl className="mt-6 max-w-[640px] divide-y divide-black/15 border-y border-black/15 text-[14px]">
-              {ficha.especificaciones.map(([k, v]) => (
-                <div key={k} className="grid grid-cols-[130px_1fr] gap-4 py-3 sm:grid-cols-[180px_1fr]"><dt className="text-black/60">{k}</dt><dd>{v}</dd></div>
-              ))}
-            </dl>
-          </section>
-        </div>
-      )}
     </div>
   )
 }
