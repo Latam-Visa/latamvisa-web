@@ -33,10 +33,10 @@ export default async function BandanaPage({ params }: { params: { slug: string }
 
   // Los pañuelos tienen su propia página (visor, zonas, paleta y ficha técnica).
   const f = FICHAS[p.slug]
-  if (f && p.images.length >= f.fotos) {
+  if (f && p.images.length >= 1) {
     return (
       <div className="bg-white text-[#111317]">
-        <PanueloInteractivo p={p} f={f} rombo={f.fotos === 2 ? p.images[0] : null} plana={p.images[f.fotos === 2 ? 1 : 0]} />
+        <PanueloInteractivo p={p} f={f} rombo={p.images.length >= 2 ? p.images[0] : null} plana={p.images[p.images.length - 1]} />
 
         <section className="border-t border-[#ECEBE6] bg-white">
           <div className="mx-auto max-w-[1240px] px-5 py-14 lg:px-10 lg:py-20">

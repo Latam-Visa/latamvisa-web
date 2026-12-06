@@ -10,8 +10,6 @@ export interface Zona {
 }
 
 export interface Ficha {
-  /** Fotos que exige la página: 2 = rombo + plana; 1 = solo plana. */
-  fotos: 1 | 2
   referencia: string
   meta: string
   titulo: string
@@ -52,7 +50,6 @@ export const OBSIDIANA_SLUG = 'panuelo-noctive-latam'
 
 const OBSIDIANA: Ficha = {
   ...COMUN,
-  fotos: 2,
   referencia: 'NTV-2026-03',
   meta: 'Carré 90×90 cm · Satín de Seda · NTV-2026-03',
   titulo: 'Bandana Obsidiana',
@@ -116,7 +113,6 @@ export const BARROCA_SLUG = 'bandana-barroca'
 
 const BARROCA: Ficha = {
   ...COMUN,
-  fotos: 1,
   referencia: 'NTV-2026-04',
   meta: 'Bandanas / Edición Limitada · NTV-2026-04',
   titulo: 'Bandana Barroca',
