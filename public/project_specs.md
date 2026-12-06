@@ -258,3 +258,15 @@ mapa de 5 fases, barra de progreso, 12 pasos, errores, CTA a WhatsApp). Contenid
 sin proveedores, costos, IDs ni tablas reales. Datos en `lib/lab/guias.ts` (agregar una guía
 = agregar un objeto). Componentes en `components/lab/`. Fondo morado #150B3F, lime #CBFD0E,
 ondas solo en el hero. Navbar: link en menú móvil y desde 2xl en escritorio; Footer y sitemap.
+
+---
+
+## Feature: Scroll estilo "Kind 50" en /bandanas (7-dic-2026)
+Referencia solo de mecánica (gofundme.com/kind-50): scroll suave (Lenis), pista "Baja para descubrir",
+cúpula que sube sobre la portada, titular gigante con parallax y fotos flotantes, abanico curvo
+de diseños (arrastrar / flechas), tramos de color (negro → crema → negro con lima).
+El anillo de rombos queda igual. Reusa `lib/lenis.ts` (useLenis, scrollToId, stopLenis/startLenis).
+Archivos nuevos en `app/bandanas/_components/`: `ScrollSuave`, `useProgreso`, `PistaBajar`,
+`TitularGigante`, `Abanico`, `Cierre`; se editan `app/bandanas/page.tsx`, `layout.tsx` y `CarritoPanel.tsx`
+(frena Lenis con el cajón abierto). Respeta prefers-reduced-motion. Hecho = se ve en celular y escritorio,
+sin errores ni scroll horizontal, y el cajón del carrito sigue desplazándose.

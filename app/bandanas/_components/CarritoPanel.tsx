@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ShoppingBag, X } from 'lucide-react'
 import { ENVIO_AUD, MAX_CANTIDAD, VENTA_ABIERTA, precio } from '@/lib/bandanas/config'
+import { startLenis, stopLenis } from '@/lib/lenis'
 import { useCarrito } from './Carrito'
 
 // Cajón lateral del carrito (blanco, como las páginas de producto).
@@ -20,7 +21,8 @@ export function CarritoPanel() {
     window.addEventListener('keydown', tecla)
     const antes = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', tecla); document.body.style.overflow = antes }
+    stopLenis() // el scroll suave de la página no debe moverse detrás del cajón
+    return () => { window.removeEventListener('keydown', tecla); document.body.style.overflow = antes; startLenis() }
   }, [abierto, cerrar])
 
   // Al volver con "atrás" desde Stripe el navegador restaura la página tal cual.
@@ -68,7 +70,7 @@ export function CarritoPanel() {
           </div>
         ) : (
           <>
-            <ul className="flex-1 divide-y divide-[#E6E5DF] overflow-y-auto px-5">
+            <ul data-lenis-prevent className="flex-1 divide-y divide-[#E6E5DF] overflow-y-auto px-5">
               {lineas.map((l) => (
                 <li key={l.productId} className="flex gap-4 py-5">
                   <Link href={`/bandanas/${l.slug}`} onClick={cerrar} className="relative h-20 w-20 shrink-0 border border-[#E6E5DF] bg-[#F5F3EC]">
