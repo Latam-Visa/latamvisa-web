@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { LEMA, precio } from '@/lib/bandanas/config'
 import { buscarBandana } from '@/lib/bandanas/datos'
-import { ESPECIFICACIONES, PALETA, PANUELO_SLUG } from '@/lib/bandanas/panuelo'
+import { FICHAS } from '@/lib/bandanas/fichas'
 import { Galeria } from './Galeria'
 import { AgregarAlCarrito } from './AgregarAlCarrito'
 import { CopiarHex } from './CopiarHex'
@@ -16,6 +16,10 @@ const FONDO: Record<string, string> = {
   '#EFECE3': 'bg-[#EFECE3]',
   '#B9B3A8': 'bg-[#B9B3A8]',
   '#F5F3EC': 'bg-[#F5F3EC]',
+  '#11432F': 'bg-[#11432F]',
+  '#F2F2DF': 'bg-[#F2F2DF]',
+  '#B68C44': 'bg-[#B68C44]',
+  '#9B1F23': 'bg-[#9B1F23]',
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
@@ -27,21 +31,22 @@ export default async function BandanaPage({ params }: { params: { slug: string }
   const p = await buscarBandana(params.slug)
   if (!p) notFound()
 
-  // El pañuelo tiene su propia página (visor, zonas, paleta y ficha técnica).
-  if (p.slug === PANUELO_SLUG && p.images.length >= 2) {
+  // Los pañuelos tienen su propia página (visor, zonas, paleta y ficha técnica).
+  const f = FICHAS[p.slug]
+  if (f && p.images.length >= f.fotos) {
     return (
       <div className="bg-white text-[#111317]">
-        <PanueloInteractivo p={p} rombo={p.images[0]} plana={p.images[1]} />
+        <PanueloInteractivo p={p} f={f} rombo={f.fotos === 2 ? p.images[0] : null} plana={p.images[f.fotos === 2 ? 1 : 0]} />
 
         <section className="border-t border-[#ECEBE6] bg-white">
           <div className="mx-auto max-w-[1240px] px-5 py-14 lg:px-10 lg:py-20">
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#111317]/55">02. Paleta Cromática</p>
-            <h2 className="mt-3 text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">Monocromía en Negro, Crema y Topo</h2>
+            <h2 className="mt-3 text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">{f.seccion2.titulo}</h2>
             <p className="mt-3 max-w-[620px] text-[14.5px] leading-[1.7] text-[#111317]/70">
-              Cuatro tonos equilibrados para combinar con cualquier prenda, estampados sobre satín de seda de brillo suave.
+              {f.seccion2.texto}
             </p>
             <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
-              {PALETA.map((c) => (
+              {f.paleta.map((c) => (
                 <li key={c.hex}>
                   <div className={`aspect-[4/3] border border-[#E6E5DF] ${FONDO[c.hex] ?? ''}`} />
                   <h3 className="mt-4 text-[15px] font-semibold">{c.nombre}</h3>
@@ -60,15 +65,15 @@ export default async function BandanaPage({ params }: { params: { slug: string }
           <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 lg:grid-cols-12 lg:gap-16 lg:px-10 lg:py-20">
             <div className="lg:col-span-4">
               <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#111317]/55">03. Especificaciones</p>
-              <h2 className="mt-3 text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">Ficha Técnica del Pañuelo</h2>
+              <h2 className="mt-3 text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">{f.seccion3.titulo}</h2>
               <p className="mt-4 text-[14.5px] leading-[1.7] text-[#111317]/70">
-                Satín de seda 16-momme con dobladillo enrollado a mano. La caída es fluida y el brillo, suave y satinado.
+                {f.seccion3.texto}
               </p>
               <p className="mt-8 border-t border-[#E6E5DF] pt-5 text-[13px] text-[#111317]/55">Secuencia en los 4 Lados:</p>
               <p className="mt-1 text-[18px] font-semibold leading-snug tracking-[-0.01em]">NOCTIVE · LATAM · NOCTIVE</p>
             </div>
             <dl className="divide-y divide-[#E6E5DF] border-y border-[#E6E5DF] lg:col-span-8">
-              {ESPECIFICACIONES.map((e) => (
+              {f.especificaciones.map((e) => (
                 <div key={e.clave} className="grid gap-1 py-4 sm:grid-cols-[200px_1fr] sm:gap-6">
                   <dt className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#111317]/55">{e.clave}</dt>
                   <dd>
