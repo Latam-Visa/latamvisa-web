@@ -4,7 +4,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ShoppingBag, X } from 'lucide-react'
-import { ENVIO_AUD, MAX_CANTIDAD, VENTA_ABIERTA, precio } from '@/lib/bandanas/config'
+import { MAX_CANTIDAD, VENTA_ABIERTA, precio } from '@/lib/bandanas/config'
+import { costoEnvio } from '@/lib/bandanas/envio'
 import { startLenis, stopLenis } from '@/lib/lenis'
 import { useCarrito } from './Carrito'
 
@@ -49,6 +50,7 @@ export function CarritoPanel() {
     }
   }
 
+  const envio = costoEnvio(cantidad)
   const paso = 'h-9 w-9 text-lg disabled:opacity-30'
   return (
     <div className={`fixed inset-0 z-50 font-nosifer [font-synthesis:none] ${abierto ? '' : 'pointer-events-none invisible'} transition-[visibility] duration-300`} aria-hidden={!abierto}>
@@ -98,15 +100,21 @@ export function CarritoPanel() {
             <footer className="border-t border-[#E6E5DF] px-5 py-5">
               <div className="flex items-baseline justify-between">
                 <span className="text-[13px] font-semibold uppercase tracking-[0.14em]">Subtotal</span>
-                <span className="text-[18px] font-semibold">{precio(subtotal)}</span>
+                <span className="text-[15px] font-semibold">{precio(subtotal)}</span>
               </div>
-              <p className="mt-1 text-[12px] text-[#111317]/55">
-                {ENVIO_AUD === null ? 'Envío aparte, tarifa fija por pedido, solo dentro de Australia.' : `Envío ${ENVIO_AUD === 0 ? 'gratis' : precio(ENVIO_AUD)} por pedido, solo dentro de Australia.`}
-              </p>
+              <div className="mt-1 flex items-baseline justify-between text-[#111317]/70">
+                <span className="text-[13px] uppercase tracking-[0.14em]">Envío (aprox.)</span>
+                <span className="text-[14px]">{precio(envio)}</span>
+              </div>
+              <div className="mt-2 flex items-baseline justify-between border-t border-[#E6E5DF] pt-2">
+                <span className="text-[13px] font-semibold uppercase tracking-[0.14em]">Total</span>
+                <span className="text-[18px] font-semibold">{precio(subtotal + envio)}</span>
+              </div>
+              <p className="mt-1 text-[12px] text-[#111317]/55">El envío depende del tamaño del pedido (sobre de Australia Post), solo dentro de Australia.</p>
               <button onClick={pagar} disabled={!VENTA_ABIERTA || cargando}
                 className="mt-4 flex w-full items-center justify-between whitespace-nowrap bg-[#111317] px-5 py-4 text-[14px] font-semibold uppercase tracking-[0.1em] text-white disabled:bg-[#111317]/40">
                 <span>{!VENTA_ABIERTA ? 'Preventa abre pronto' : cargando ? 'Abriendo pago…' : 'Ir a pagar'}</span>
-                {VENTA_ABIERTA && <span>{precio(subtotal)}</span>}
+                {VENTA_ABIERTA && <span>{precio(subtotal + envio)}</span>}
               </button>
               <p className="mt-3 text-[12px] text-[#111317]/55">Pago seguro con Stripe. Si no se produce tu pedido, te devolvemos el 100%.</p>
               {error && <p role="alert" className="mt-3 text-[13px] font-semibold text-red-700">{error}</p>}

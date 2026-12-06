@@ -270,3 +270,12 @@ Archivos nuevos en `app/bandanas/_components/`: `ScrollSuave`, `useProgreso`, `P
 `TitularGigante`, `Abanico`, `Cierre`; se editan `app/bandanas/page.tsx`, `layout.tsx` y `CarritoPanel.tsx`
 (frena Lenis con el cajón abierto). Respeta prefers-reduced-motion. Hecho = se ve en celular y escritorio,
 sin errores ni scroll horizontal, y el cajón del carrito sigue desplazándose.
+
+---
+
+## Actualización 7-dic-2026: venta abierta con envío calculado
+`ENVIO_AUD` desaparece; `VENTA_ABIERTA = true`. Envío = `costoEnvio(unidades)` (lib/bandanas/envio.ts):
+sobres prepagados Parcel Post (pequeño ≤3 uds $12.05, mediano ≤8 $16.40, grande ≤15 $20.70, extra grande ≤30 $24.95;
+precios 1-jul-2026, aproximados; el sobre no varía por destino). El servidor calcula el mismo monto para Stripe
+(`shipping_options`); el carrito muestra subtotal, envío aprox. y total. Pendiente fuera del código: filtro n8n
+(`metadata.tipo != bandana`) y confirmar los precios de Australia Post.

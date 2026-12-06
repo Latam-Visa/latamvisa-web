@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from 'react'
-import { ENVIO_AUD, MAX_CANTIDAD, precio, type Bandana } from '@/lib/bandanas/config'
+import { MAX_CANTIDAD, precio, type Bandana } from '@/lib/bandanas/config'
+import { costoEnvio } from '@/lib/bandanas/envio'
 import { useCarrito } from '../_components/Carrito'
 
 // Cantidad + "Agregar al carrito". Al agregar se abre el cajón del carrito.
@@ -35,7 +36,7 @@ export function AgregarAlCarrito({ p }: { p: Bandana }) {
         <span>{precio(Number(p.price_aud) * cantidad)}</span>
       </button>
       <p className="mt-3 text-[12px] text-black/60">
-        {ENVIO_AUD === null ? 'Envío aparte, solo dentro de Australia.' : `Envío ${ENVIO_AUD === 0 ? 'gratis' : precio(ENVIO_AUD)} (aparte), solo dentro de Australia.`} Pago seguro con Stripe.
+        Envío desde {precio(costoEnvio(1))}, según el tamaño del pedido, solo dentro de Australia. Pago seguro con Stripe.
       </p>
       {error && <p role="alert" className="mt-3 text-sm font-bold text-red-700">{error}</p>}
     </div>

@@ -40,7 +40,7 @@ function zona(id: string, etiqueta: string, cx: number, cy: number, escala: numb
 }
 
 const COMUN = {
-  envio: 'Envío solo dentro de Australia, con tarifa fija por pedido. El costo se muestra al pagar.',
+  envio: 'Envío solo dentro de Australia por Australia Post. El costo depende del tamaño del pedido (desde $12.05 AUD) y se muestra en el carrito antes de pagar.',
   devoluciones: 'Si lo devuelves, te reembolsamos todo el dinero. Solo pagas el envío de la devolución hasta nosotros.',
   lado_cm: 90,
   aumento_lupa: 2.8,

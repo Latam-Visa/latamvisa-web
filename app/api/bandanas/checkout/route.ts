@@ -2,14 +2,15 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { isUuid } from '@/lib/staffing'
-import { BANNER_PREVENTA, ENVIO_AUD, MAX_CANTIDAD, MAX_PRODUCTOS_CARRITO } from '@/lib/bandanas/config'
+import { BANNER_PREVENTA, MAX_CANTIDAD, MAX_PRODUCTOS_CARRITO, VENTA_ABIERTA } from '@/lib/bandanas/config'
+import { costoEnvio } from '@/lib/bandanas/envio'
 import { codificarItems, type ItemOrden } from '@/lib/bandanas/items'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: Request) {
-  if (ENVIO_AUD === null) return NextResponse.json({ error: 'La preventa todavía no está abierta.' }, { status: 403 })
+  if (!VENTA_ABIERTA) return NextResponse.json({ error: 'La preventa todavía no está abierta.' }, { status: 403 })
   try {
     const body = await req.json()
     // Carrito: { items: [{ productId, quantity }] }. También acepta un solo producto: { productId, quantity }.
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
       quantity: cantidades.get(p.id)!,
       unitCents: Math.round(Number(p.price_aud) * 100),
     }))
+    const unidades = items.reduce((t, i) => t + i.quantity, 0)
     // `tipo: bandana` separa estas ventas de las de visas (webhook y n8n).
     const metadata = { tipo: 'bandana', items: codificarItems(items) }
 
@@ -57,7 +59,7 @@ export async function POST(req: Request) {
             currency: 'aud',
             unit_amount: Math.round(Number(p.price_aud) * 100),
             product_data: {
-              name: `${p.tipo === 'bandana' ? 'Bandana ' : ''}${p.name} (preventa)`,
+              name: `${p.tipo === 'bandana' && !/^bandana\b/i.test(p.name) ? 'Bandana ' : ''}${p.name} (preventa)`,
               ...(url?.startsWith('https://') ? { images: [url] } : {}),
             },
           },
@@ -68,7 +70,7 @@ export async function POST(req: Request) {
         shipping_rate_data: {
           type: 'fixed_amount',
           display_name: 'Envío dentro de Australia',
-          fixed_amount: { amount: Math.round(ENVIO_AUD * 100), currency: 'aud' },
+          fixed_amount: { amount: Math.round(costoEnvio(unidades) * 100), currency: 'aud' },
         },
       }],
       phone_number_collection: { enabled: true },
