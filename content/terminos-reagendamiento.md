@@ -62,7 +62,7 @@ Al aceptar, confirmas que entiendes estos riesgos y que decides compartir tu acc
 | Situación | Qué te devolvemos |
 |---|---|
 | Se consiguió una cita dentro de tus preferencias | Nada: el servicio quedó cumplido |
-| Cancelas **antes de 21 días** desde el pago y todavía no hay cita | El valor pagado **menos la tarifa de gestión** (AUD 79 por la primera persona + AUD 39 por cada persona adicional) |
+| Cancelas **antes de 21 días** desde el pago y todavía no hay cita | El valor pagado **menos la tarifa de gestión** (AUD 80 por persona) |
 | Cancelas **después de 21 días** desde el pago y todavía no hay cita | El **100%** |
 | Se acaba tu ventana de fechas y no se consiguió cita | El **100%** |
 
