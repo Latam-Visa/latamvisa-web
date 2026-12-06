@@ -20,6 +20,7 @@ const config: Config = {
         sans: ['var(--font-monument)', 'PPMonumentExtended', 'sans-serif'],
         monument: ['var(--font-monument)', 'PPMonumentExtended', 'sans-serif'],
         funnel: ['var(--font-funnel)', 'FunnelDisplay', 'sans-serif'],
+        nosifer: ['Nosifer', 'sans-serif'],
         iceland: ['Iceland', 'sans-serif'],
       },
       keyframes: {

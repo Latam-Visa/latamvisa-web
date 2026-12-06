@@ -49,7 +49,7 @@ export function CarritoPanel() {
 
   const paso = 'h-9 w-9 text-lg disabled:opacity-30'
   return (
-    <div className={`fixed inset-0 z-50 ${abierto ? '' : 'pointer-events-none invisible'} transition-[visibility] duration-300`} aria-hidden={!abierto}>
+    <div className={`fixed inset-0 z-50 font-nosifer [font-synthesis:none] ${abierto ? '' : 'pointer-events-none invisible'} transition-[visibility] duration-300`} aria-hidden={!abierto}>
       <button aria-label="Cerrar el carrito" tabIndex={abierto ? 0 : -1} onClick={cerrar}
         className={`absolute inset-0 bg-black/60 transition-opacity duration-300 ${abierto ? 'opacity-100' : 'opacity-0'}`} />
       <aside role="dialog" aria-modal="true" aria-label="Tu carrito"

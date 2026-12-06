@@ -6,7 +6,7 @@ import { CarritoBoton, CarritoPanel } from './_components/CarritoPanel'
 export default function BandanasLayout({ children }: { children: React.ReactNode }) {
   return (
     <CarritoProvider>
-      <div className="min-h-screen bg-black font-funnel text-white">
+      <div className="min-h-screen bg-black font-nosifer [font-synthesis:none] text-white">
         <header className="relative flex items-center justify-center gap-3 px-5 py-4">
           <Link href="/" aria-label="LATAM VISA, ir al inicio" className="py-3">
             <Image src="/bandanas/logo-latam.png" alt="LATAM VISA" width={600} height={90} priority className="h-[8px] w-auto sm:h-[10px]" />

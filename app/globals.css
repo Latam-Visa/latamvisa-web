@@ -8,6 +8,13 @@
    tailwind.config.ts theme (and therefore next/font/local's generated CSS variables
    in app/fonts.ts, which power font-monument/font-funnel instead). Keep both. */
 
+/* ── Nosifer (sección de bandanas) ── */
+@font-face {
+  font-family: 'Nosifer';
+  src: url('/fonts/Nosifer/Nosifer-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
 /* ── Funnel Display ── */
 @font-face {
   font-family: 'FunnelDisplay';
