@@ -249,3 +249,12 @@ a 14 días por ciudad. Filtra calendario, turnos, personal, candidatos, horas y 
 Misión nueva: Butler/Waiter · Perth (VCA). Archivos: `lib/staffing/cities.ts`,
 `app/admin/staffing/_components/{CityBar,CitySwitcher}.tsx` y las páginas del módulo.
 SQL pendiente: `supabase/staffing_candidates_city.sql` (la tabla de candidatos no tenía `city`).
+
+---
+
+## Feature: LATAM LAB (guías públicas)
+Sección pública /lab (portada con grilla de guías) y /lab/de-idea-a-campana (primera guía:
+mapa de 5 fases, barra de progreso, 12 pasos, errores, CTA a WhatsApp). Contenido genérico:
+sin proveedores, costos, IDs ni tablas reales. Datos en `lib/lab/guias.ts` (agregar una guía
+= agregar un objeto). Componentes en `components/lab/`. Fondo morado #150B3F, lime #CBFD0E,
+ondas solo en el hero. Navbar: link en menú móvil y desde 2xl en escritorio; Footer y sitemap.

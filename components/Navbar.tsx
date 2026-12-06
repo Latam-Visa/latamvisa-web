@@ -10,6 +10,7 @@ const navLinks = [
   { label: 'Reagendar cita USA', href: '/reagendamiento-usa' },
   { label: 'Viajes', href: '/viajes' },
   { label: 'Bandanas', href: '/bandanas' },
+  { label: 'LATAM LAB', href: '/lab' },
   { label: 'Proceso', href: '#proceso' },
   { label: 'Países', href: '#paises' },
   { label: 'Contacto', href: '#contacto' },
@@ -73,6 +74,12 @@ export default function Navbar() {
         return
       }
 
+      // /lab corre sobre fondo morado oscuro: texto y logo claros siempre.
+      if (pathname?.startsWith('/lab')) {
+        setOverLight(true)
+        return
+      }
+
       const overHero = scrollY < vh * 0.5
 
       const heroEndEl = document.getElementById('servicios')
@@ -122,7 +129,9 @@ export default function Navbar() {
       ? 'bg-white/60 backdrop-blur-xl border-b border-white/40'
       : pathname === '/viajes'
         ? 'bg-white/80 backdrop-blur-md border-b border-black/[0.06]'
-        : ''
+        : pathname?.startsWith('/lab')
+          ? 'bg-[#150B3F]/80 backdrop-blur-md border-b border-white/10'
+          : ''
 
   // CTA del menú móvil: azul LATAM en /viajes, neón en la home.
   const mobileCtaColor =
@@ -169,7 +178,7 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`transition-colors duration-500 ${textClass}`}
+                className={`transition-colors duration-500 ${textClass} ${link.href === '/lab' ? 'hidden 2xl:inline' : ''}`}
                 style={{ fontFamily: "'PPMonumentExtended', sans-serif", fontSize: '11px', fontWeight: 700, ...navTextStyle }}
               >
                 {link.label}

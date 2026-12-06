@@ -149,6 +149,7 @@ export default function Footer() {
               <Link href="#proceso" className={linkClass} style={{ color: '#1A2A00' }}>Cómo Trabajamos</Link>
               <Link href="#paises" className={linkClass} style={{ color: '#1A2A00' }}>Países</Link>
               <Link href="#evaluacion" className={linkClass} style={{ color: '#1A2A00' }}>Evaluación</Link>
+              <Link href="/lab" className={linkClass} style={{ color: '#1A2A00' }}>LATAM LAB</Link>
             </NavCol>
             <NavCol label="Contacto" delay={0.26}>
               <a href={`mailto:${CONTACT.email}`} className={linkClass} style={{ color: '#1A2A00' }}>{CONTACT.email}</a>
