@@ -148,7 +148,7 @@ export async function POST(req: Request) {
       ],
       metadata,
       payment_intent_data: { metadata },
-      success_url: `${siteUrl}/gracias?tipo=reagendamiento`,
+      success_url: `${siteUrl}/gracias?tipo=reagendamiento&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl}/reagendamiento-usa/terminos`,
     })
 
