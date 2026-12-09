@@ -25,7 +25,7 @@ export default async function BandanasPage() {
       <Portada>
         <div id="inicio" className="-mt-5">
           {/* Del mismo ancho que los dos logos juntos (124 px en celular, 144 px en pantallas grandes), pegado debajo de ellos. */}
-          <svg viewBox="0 0 144 14" aria-hidden="true" className="mx-auto block w-[124px] sm:w-[144px]">
+          <svg viewBox="0 0 144 14" aria-hidden="true" className="mx-auto block w-[164px] sm:w-[190px]">
             <text x="0" y="8.5" textLength="144" lengthAdjust="spacingAndGlyphs" className="fill-black font-nosifer text-[9px] uppercase">NOCHE LATINA</text>
           </svg>
         </div>

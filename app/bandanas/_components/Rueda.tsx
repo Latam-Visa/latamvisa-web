@@ -49,6 +49,12 @@ function Cuadros({ id }: { id: string }) {
               <image href={foto} x={-LADO_IMAGEN / 2} y={-LADO_IMAGEN / 2} width={LADO_IMAGEN} height={LADO_IMAGEN}
                 preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id}-forma)`} />
             )}
+            {/* mismo efecto que las letras: halo suave + rayo de luz que recorre el borde */}
+            <path d={FORMA} fill="none" stroke="#FFFFFF" strokeWidth="5" opacity="0.28" strokeLinejoin="round" />
+            <path data-brillo d={FORMA} pathLength={BRILLO_CICLO} fill="none" stroke="#FFFFFF" strokeWidth="5" opacity="0.55" strokeLinecap="round" strokeLinejoin="round"
+              strokeDasharray={`70 ${BRILLO_CICLO - 70}`} />
+            <path data-brillo d={FORMA} pathLength={BRILLO_CICLO} fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+              strokeDasharray={`70 ${BRILLO_CICLO - 70}`} />
           </>
         )
         return (
