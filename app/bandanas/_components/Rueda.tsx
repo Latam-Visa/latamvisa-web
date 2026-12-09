@@ -85,12 +85,12 @@ function Escena({ id, ancho, anchoPalabra, escala = 1, estirado = 1, className }
         </defs>
         {/* "estirado" ensancha las letras sin alargarlas hacia arriba */}
         <g transform={`translate(${cx - anchoPalabra / 2} ${cy - 40 - (PALABRA_ALTO * (anchoPalabra / 1000) * estirado) / 2}) scale(${anchoPalabra / 1000} ${(anchoPalabra / 1000) * estirado})`}>
-          <path d={PALABRA} fill="#FFFFFF" opacity="0.22" filter={`url(#${id}-halo)`} />
-          <path d={PALABRA} fill="#FFFFFF" />
+          <path d={PALABRA} fill="#FFFFFF" opacity="0.35" filter={`url(#${id}-halo)`} />
+          <path d={PALABRA} fill="#0A0A0A" />
           {/* rayo de luz que rodea los bordes de las letras */}
-          <path data-brillo d={PALABRA} fill="none" stroke="#C8FF00" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"
+          <path data-brillo d={PALABRA} fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"
             strokeDasharray={`70 ${BRILLO_CICLO - 70}`} opacity="0.6" filter={`url(#${id}-destello)`} />
-          <path data-brillo d={PALABRA} fill="none" stroke="#C8FF00" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round"
+          <path data-brillo d={PALABRA} fill="none" stroke="#FFFFFF" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round"
             strokeDasharray={`70 ${BRILLO_CICLO - 70}`} />
         </g>
       </svg>
@@ -241,7 +241,7 @@ export function Rueda({ lema }: { lema: string }) {
         <Escena id="movil" ancho={730} anchoPalabra={724} escala={0.8} estirado={1} className="relative sm:hidden" />
       </div>
       <div className="flex flex-col items-center px-6 pt-3 text-center sm:pt-5">
-        <p className="max-w-[320px] text-[14px] font-bold leading-tight text-[#F5F1E6] sm:max-w-none sm:text-[clamp(16px,1.9vw,22px)]">{lema}</p>
+        <p className="max-w-[320px] text-[14px] font-bold leading-tight text-black sm:max-w-none sm:text-[clamp(16px,1.9vw,22px)]">{lema}</p>
         <a href="#disenos" className="mt-4 rounded-full bg-[#1F1F1F] px-5 py-2.5 text-[12px] font-bold text-white transition-colors hover:bg-white hover:text-black sm:text-[14px]">
           Ver los diseños
         </a>

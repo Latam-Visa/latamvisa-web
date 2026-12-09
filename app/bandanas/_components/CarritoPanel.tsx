@@ -133,7 +133,7 @@ export function CarritoBoton() {
   useEffect(() => setMontado(true), [])
   return (
     <button onClick={abrir} aria-label={`Abrir el carrito${montado && cantidad ? `, ${cantidad} producto(s)` : ''}`}
-      className="relative flex h-10 w-10 items-center justify-center text-[#F5F1E6] hover:text-white">
+      className="relative flex h-10 w-10 items-center justify-center text-black hover:text-black/60">
       <ShoppingBag className="h-[18px] w-[18px]" />
       {montado && cantidad > 0 && (
         <span className="absolute right-0 top-0 flex h-[16px] min-w-[16px] items-center justify-center bg-[#C8FF00] px-1 text-[10px] font-bold leading-none text-black">{cantidad}</span>
