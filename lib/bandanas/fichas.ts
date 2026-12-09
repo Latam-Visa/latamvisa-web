@@ -151,7 +151,50 @@ const BARROCA: Ficha = {
   seccion3: { titulo: 'Ficha Técnica de la Bandana', texto: 'Satín de seda 16-momme con dobladillo enrollado a mano. La caída es fluida y el brillo, suave y satinado.' },
 }
 
+export const RAICES_SLUG = 'bandana-raices'
+
+const RAICES: Ficha = {
+  ...COMUN,
+  referencia: 'NTV-2026-06',
+  meta: 'Bandanas / Edición Artista · NTV-2026-06',
+  titulo: 'Bandana Raíces',
+  subtitulo: 'NOCTIVE · LATINOAMÉRICA · Carré Edición Artista en Satín de Seda 90×90 cm',
+  descripcion:
+    'Bandana cuadrada de satín de seda 90×90 cm de inspiración folk-editorial contemporánea: medallón circular carmesí con la firma curva NOCTIVE · LATINOAMÉRICA en coral suave abrazando cuatro espíritus alados y un corazón brillante, rodeado de flores silvestres, libélulas, abejas doradas, vasijas cerámicas estrelladas y borde en dientes de sierra coral y bermellón.',
+  pie: 'Carré 90×90 cm · Satín de seda 16-momme · Ref. NTV-2026-06',
+  zonas: [
+    { id: 'completo', etiqueta: 'Completo', origen: '50% 50%', escala: 1 },
+    { id: 'firma', etiqueta: 'Firma Curva', origen: '55% 36%', escala: 2.7 },
+    { id: 'corazon', etiqueta: 'Corazón y Espíritus', origen: '50% 50%', escala: 2.8 },
+    { id: 'libelula', etiqueta: 'Libélula y Flores', origen: '66% 34%', escala: 2.7 },
+    { id: 'vasija', etiqueta: 'Vasija y Zigzag', origen: '50% 16%', escala: 2.8 },
+  ],
+  figuras: [
+    { fig: 'Fig. 01', zona: 'firma', titulo: 'Anillo Carmesí y Firma Curva NOCTIVE · LATINOAMÉRICA', texto: 'Logo oficial inclinado NOCTIVE y palabra LATINOAMÉRICA curvados en rosa coral suave con punto dorado directamente dentro del medallón circular.' },
+    { fig: 'Fig. 02', zona: 'corazon', titulo: 'Ronda de Espíritus Alados y Corazón Central', texto: 'Sol dorado, ave blanca, espíritu cornado y figura alada enlazados alrededor del corazón bermellón radiante en el eje del pañuelo.' },
+    { fig: 'Fig. 03', zona: 'libelula', titulo: 'Libélula Coral y Flora Silvestre Naranja', texto: 'Ilustración de acabado gouache con libélula simétrica, amapolas naranjas y brotes marigold sobre fondo crema papel.' },
+    { fig: 'Fig. 04', zona: 'vasija', titulo: 'Vasija Folk Estrellada y Borde Dientes de Sierra', texto: 'Vasija cerámica roja con estrellas doradas, margarita de esquina y borde geométrico en dientes de sierra coral y bermellón.' },
+  ],
+  seccion1: { kicker: '01. Detalles del Estampado', titulo: 'Acercamientos de la Bandana', texto: 'Cada recorte muestra el estampado real de la Bandana Raíces. Haz clic en cualquier figura para inspeccionarla arriba en el visor.' },
+  paleta: [
+    { nombre: 'Rojo Carmesí Folk', hex: '#B92419', uso: 'Medallón central, vasijas y dientes de sierra', pantone: 'Pantone 18-1660 TCX' },
+    { nombre: 'Rosa Coral Suave', hex: '#F4928C', uso: 'Borde exterior, firma curva y alas', pantone: 'Pantone 15-1626 TCX' },
+    { nombre: 'Crema Papel Cálido', hex: '#F7F3E8', uso: 'Campo botánico y margaritas de esquina', pantone: 'Pantone 11-0602 TCX' },
+    { nombre: 'Amarillo Sol Marigold', hex: '#F2B62D', uso: 'Sol central, abejas, flores y estrellas', pantone: 'Pantone 14-0957 TCX' },
+  ],
+  seccion2: { titulo: 'Carmesí, Coral, Crema y Marigold', texto: 'Cuatro tonos de inspiración folk, estampados sobre satín de seda de brillo suave.' },
+  especificaciones: [
+    { clave: 'Dimensiones', valor: '90.0 × 90.0 cm (Carré clásico)', detalle: 'Formato versátil para cuello, cabeza, muñeca o bolso.' },
+    { clave: 'Tejido y Acabado', valor: 'Satín de seda 16-momme', detalle: 'Dobladillo roulotté enrollado a mano en rosa coral.' },
+    { clave: 'Firma en Medallón Circular', valor: 'NOCTIVE · LATINOAMÉRICA', detalle: 'En doble arco curvo coral con estrellas doradas.' },
+    { clave: 'Enmarcado Exterior', valor: 'Borde coral con dientes de sierra', detalle: 'Y cuatro margaritas en las esquinas.' },
+    { clave: 'Cuidado', valor: 'Lavado en seco o a mano en agua fría', detalle: 'Con jabón neutro; planchar del revés a baja temperatura.' },
+  ],
+  seccion3: { titulo: 'Ficha Técnica de la Bandana', texto: 'Satín de seda 16-momme con dobladillo enrollado a mano. La caída es fluida y el brillo, suave y satinado.' },
+}
+
 export const FICHAS: Record<string, Ficha> = {
   [OBSIDIANA_SLUG]: OBSIDIANA,
   [BARROCA_SLUG]: BARROCA,
+  [RAICES_SLUG]: RAICES,
 }
