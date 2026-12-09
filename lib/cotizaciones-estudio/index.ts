@@ -7,10 +7,71 @@ export { isUuid }
 
 export type EstadoEstudio = 'borrador' | 'enviada' | 'aceptada' | 'perdida'
 export type StudentType = 'offshore' | 'onshore'
-export type TipoCurso = 'ELICOS' | 'VET'
+export type TipoCurso = 'ELICOS' | 'VET' | 'HE'
 export type CuandoTipo = 'dia_relativo' | 'fecha' | 'semana_curso'
+export type InscripcionDestino = 'colegio' | 'latam' | 'por_confirmar'
 
 export const ESTADOS_ESTUDIO: EstadoEstudio[] = ['borrador', 'enviada', 'aceptada', 'perdida']
+
+export const DATOS_PENDIENTES_LABELS: Record<string, string> = {
+  comision_pct: 'Comisión colegio',
+  inscripcion_destino: 'Destino inscripción',
+  costos_pago_pct: 'Costos de pago',
+  fecha_ultima_cuota: 'Fecha última cuota',
+  oshc_neto: 'Costo neto OSHC',
+}
+
+export const COMISION_REFERENCIA_MAX_PCT = 0.3
+export const FECHA_RECARGO_ONSHORE = '2026-11-28'
+
+export interface TarifaVisa {
+  id: string
+  codigo: string
+  descripcion: string
+  monto_aud: number
+  vigente_desde: string
+  activa: boolean
+  notas: string | null
+}
+
+export const TARIFAS_VISA_FALLBACK: TarifaVisa[] = [
+  {
+    id: 'fallback-elicos',
+    codigo: '500_ELICOS',
+    descripcion: 'Visa 500 ELICOS / non-award (solo inglés), offshore u onshore',
+    monto_aud: 2050,
+    vigente_desde: '2026-07-01',
+    activa: true,
+    notas: 'No paga recargo onshore.',
+  },
+  {
+    id: 'fallback-estandar',
+    codigo: '500_ESTANDAR',
+    descripcion: 'Visa 500 VET / Higher Ed, offshore',
+    monto_aud: 2500,
+    vigente_desde: '2026-07-01',
+    activa: true,
+    notas: null,
+  },
+  {
+    id: 'fallback-onshore',
+    codigo: '500_RECARGO_ONSHORE',
+    descripcion: 'Recargo onshore Visa 500 (no aplica a ELICOS ni non-award)',
+    monto_aud: 1500,
+    vigente_desde: '2026-11-28',
+    activa: true,
+    notas: null,
+  },
+  {
+    id: 'fallback-tarjeta',
+    codigo: 'RECARGO_TARJETA_PCT',
+    descripcion: '% de recargo por pago con tarjeta en ImmiAccount',
+    monto_aud: 1.4,
+    vigente_desde: '2026-07-01',
+    activa: true,
+    notas: null,
+  },
+]
 
 export interface PlanPagoRow {
   orden: number
@@ -57,15 +118,26 @@ export interface CotizacionEstudio {
   extras_gratis: string[]
   // Montos al cliente (AUD)
   matricula_cliente: number
+  fee_servicio_latam: number
+  mostrar_fee_separado: boolean
   materiales: number
   inscripcion: number
   oshc: number
   visa: number
+  visa_tarifa_codigo: string | null
+  visa_onshore: boolean
   total: number
-  // Interno (nunca al cliente)
+  // Interno (NUNCA al cliente, PDF ni WhatsApp)
   matricula_neta: number | null
   comision_pct: number | null
   comision_aud: number | null
+  inscripcion_destino: InscripcionDestino
+  oshc_neto: number | null
+  costos_pago_pct: number | null
+  costos_pago_aud: number | null
+  ganancia_bruta: number | null
+  ganancia_neta: number | null
+  datos_por_confirmar: string[]
   notas_internas: string | null
   // Solvencia / costos locales
   solvencia_aud: number | null
@@ -90,6 +162,10 @@ export function fmtMiles(v: unknown): string {
 
 export function fmtAUD(v: unknown): string {
   return `AUD ${fmtMiles(v)}`
+}
+
+export function fmtPctEs(pct: number): string {
+  return pct.toLocaleString('es-CO', { maximumFractionDigits: 2 })
 }
 
 /** "lun 7 dic 2026" a partir de un ISO 'YYYY-MM-DD'. */
@@ -117,7 +193,148 @@ export function addWeeksISO(iso: string, weeks: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// Cálculos (todos "sugeridos"; en el editor se pueden sobreescribir a mano)
+// Tarifas automáticas de Visa 500
+// ---------------------------------------------------------------------------
+export interface CalculoVisa {
+  codigo: string
+  baseAud: number
+  recargoOnshoreAud: number
+  recargoTarjetaPct: number
+  montoAud: number
+  onshore: boolean
+  desglose: string
+}
+
+export function normalizarTarifaVisa(row: Record<string, unknown>): TarifaVisa {
+  return {
+    id: String(row.id),
+    codigo: String(row.codigo || ''),
+    descripcion: String(row.descripcion || ''),
+    monto_aud: n(row.monto_aud),
+    vigente_desde: String(row.vigente_desde || ''),
+    activa: row.activa !== false,
+    notas: (row.notas as string) ?? null,
+  }
+}
+
+function buscarTarifa(tarifas: TarifaVisa[], codigo: string, fallback: number): number {
+  const fuente = tarifas.length > 0 ? tarifas : TARIFAS_VISA_FALLBACK
+  const row = fuente.find((t) => t.codigo === codigo && t.activa)
+  return row ? n(row.monto_aud) : fallback
+}
+
+/**
+ * Calcula la tarifa oficial de Visa 500 según tipo de curso y student_type:
+ * - ELICOS (cualquier student_type) → 500_ELICOS
+ * - VET / HE offshore → 500_ESTANDAR
+ * - VET / HE onshore → 500_ESTANDAR + 500_RECARGO_ONSHORE
+ * - + RECARGO_TARJETA_PCT encima, redondeado al dólar.
+ */
+export function calcVisaTarifa(
+  tipo: TipoCurso | null | undefined,
+  studentType: StudentType,
+  tarifas: TarifaVisa[] = TARIFAS_VISA_FALLBACK,
+): CalculoVisa {
+  const onshore = studentType === 'onshore'
+  const esElicos = !tipo || tipo === 'ELICOS'
+  const recargoTarjetaPct = buscarTarifa(tarifas, 'RECARGO_TARJETA_PCT', 1.4)
+
+  if (esElicos) {
+    const baseAud = buscarTarifa(tarifas, '500_ELICOS', 2050)
+    const montoAud = Math.round(baseAud * (1 + recargoTarjetaPct / 100))
+    return {
+      codigo: '500_ELICOS',
+      baseAud,
+      recargoOnshoreAud: 0,
+      recargoTarjetaPct,
+      montoAud,
+      onshore,
+      desglose: `${fmtMiles(baseAud)} + ${fmtPctEs(recargoTarjetaPct)}% tarjeta = ${fmtMiles(montoAud)}`,
+    }
+  }
+
+  const estandar = buscarTarifa(tarifas, '500_ESTANDAR', 2500)
+  const recargoOnshoreAud = onshore ? buscarTarifa(tarifas, '500_RECARGO_ONSHORE', 1500) : 0
+  const subtotal = estandar + recargoOnshoreAud
+  const montoAud = Math.round(subtotal * (1 + recargoTarjetaPct / 100))
+
+  const desglose = onshore
+    ? `${fmtMiles(estandar)} + ${fmtMiles(recargoOnshoreAud)} onshore + ${fmtPctEs(recargoTarjetaPct)}% tarjeta = ${fmtMiles(montoAud)}`
+    : `${fmtMiles(estandar)} + ${fmtPctEs(recargoTarjetaPct)}% tarjeta = ${fmtMiles(montoAud)}`
+
+  return {
+    codigo: onshore ? '500_ESTANDAR+500_RECARGO_ONSHORE' : '500_ESTANDAR',
+    baseAud: estandar,
+    recargoOnshoreAud,
+    recargoTarjetaPct,
+    montoAud,
+    onshore,
+    desglose,
+  }
+}
+
+/** Aviso amarillo si la cotización fue creada antes de 2026-11-28, es VET/HE y onshore. */
+export function avisoRecargoOnshoreDesactualizado(
+  c: Pick<CotizacionEstudio, 'created_at' | 'tipo' | 'student_type' | 'visa'>,
+  tarifas: TarifaVisa[] = TARIFAS_VISA_FALLBACK,
+): string | null {
+  if (!c.created_at) return null
+  const fechaCreacion = c.created_at.slice(0, 10)
+  const esVetOHe = c.tipo === 'VET' || c.tipo === 'HE'
+  if (!esVetOHe || c.student_type !== 'onshore') return null
+  if (fechaCreacion >= FECHA_RECARGO_ONSHORE) return null
+  const vigente = calcVisaTarifa(c.tipo, c.student_type, tarifas)
+  if (Math.round(n(c.visa)) >= vigente.montoAud) return null
+  return `Tarifa desactualizada: falta el recargo onshore de AUD ${fmtMiles(vigente.recargoOnshoreAud)}`
+}
+
+/** Verdadero si la cotización activa (borrador/enviada) no coincide con la tarifa vigente. */
+export function visaNoCoincideConTarifa(
+  c: Pick<CotizacionEstudio, 'estado' | 'tipo' | 'student_type' | 'visa'>,
+  tarifas: TarifaVisa[] = TARIFAS_VISA_FALLBACK,
+): boolean {
+  if (c.estado !== 'borrador' && c.estado !== 'enviada') return false
+  const vigente = calcVisaTarifa(c.tipo, c.student_type, tarifas)
+  return Math.round(n(c.visa)) !== vigente.montoAud
+}
+
+/**
+ * Recalcula visa, total y la cuota del plan de pagos donde va la visa
+ * para mantener el plan cuadrado con el nuevo total.
+ */
+export function aplicarTarifaVisaACotizacion(
+  c: CotizacionEstudio,
+  tarifas: TarifaVisa[],
+): CotizacionEstudio {
+  const vigente = calcVisaTarifa(c.tipo, c.student_type, tarifas)
+  const delta = vigente.montoAud - Math.round(n(c.visa))
+  const nuevoTotal = Math.round(n(c.total) + delta)
+
+  const plan = (c.plan_pagos || []).map((r) => ({ ...r }))
+  if (delta !== 0 && plan.length > 0) {
+    let idx = plan.findIndex((r) => /visa/i.test(r.concepto))
+    if (idx === -1) {
+      idx = plan.findIndex((r) => r.orden === 3)
+    }
+    if (idx === -1) {
+      idx = plan.length - 1
+    }
+    plan[idx] = { ...plan[idx], monto: Math.max(0, Math.round(n(plan[idx].monto) + delta)) }
+  }
+
+  const next: CotizacionEstudio = {
+    ...c,
+    visa: vigente.montoAud,
+    visa_tarifa_codigo: vigente.codigo,
+    visa_onshore: vigente.onshore,
+    total: nuevoTotal,
+    plan_pagos: plan,
+  }
+  return recalcularCamposGanancia(next)
+}
+
+// ---------------------------------------------------------------------------
+// Cálculos de cliente y ganancia interna LATAM VISA
 // ---------------------------------------------------------------------------
 export function calcMatriculaNeta(c: Pick<CotizacionEstudio, 'semanas_pagas' | 'precio_semana_neto'>): number {
   return Math.round(n(c.semanas_pagas) * n(c.precio_semana_neto))
@@ -129,19 +346,147 @@ export function calcMateriales(c: Pick<CotizacionEstudio, 'semanas_pagas' | 'mat
 
 /** La comisión va sobre el valor de las semanas (neto), no sobre materiales. */
 export function calcComisionAud(c: Pick<CotizacionEstudio, 'matricula_neta' | 'comision_pct'>): number {
+  if (c.comision_pct == null) return 0
   return Math.round(n(c.matricula_neta) * n(c.comision_pct))
 }
 
-export function calcTotal(c: Pick<CotizacionEstudio, 'matricula_cliente' | 'materiales' | 'inscripcion' | 'oshc' | 'visa'>): number {
-  return Math.round(n(c.matricula_cliente) + n(c.materiales) + n(c.inscripcion) + n(c.oshc) + n(c.visa))
+/** Base de matrícula + fee que paga el cliente. */
+export function matriculaConFee(
+  c: Pick<CotizacionEstudio, 'mostrar_fee_separado' | 'matricula_neta' | 'fee_servicio_latam' | 'matricula_cliente'>,
+): number {
+  if (c.mostrar_fee_separado) {
+    return Math.round(n(c.matricula_neta) + n(c.fee_servicio_latam))
+  }
+  return Math.round(n(c.matricula_cliente))
 }
 
-/** Ajustar la matrícula para cuadrar a un total objetivo (ej. 12.000). */
+export function calcTotal(
+  c: Pick<
+    CotizacionEstudio,
+    'mostrar_fee_separado' | 'matricula_neta' | 'fee_servicio_latam' | 'matricula_cliente' | 'materiales' | 'inscripcion' | 'oshc' | 'visa'
+  >,
+): number {
+  return Math.round(
+    matriculaConFee(c) + n(c.materiales) + n(c.inscripcion) + n(c.oshc) + n(c.visa),
+  )
+}
+
+/** Ajustar matrícula (o fee si se muestra separado) para cuadrar a un total objetivo. */
 export function matriculaParaTotalObjetivo(
   c: Pick<CotizacionEstudio, 'materiales' | 'inscripcion' | 'oshc' | 'visa'>,
   objetivo: number,
 ): number {
   return Math.round(n(objetivo) - (n(c.materiales) + n(c.inscripcion) + n(c.oshc) + n(c.visa)))
+}
+
+export interface ResumenGanancia {
+  feeServicio: number
+  comisionConfirmada: number
+  comisionMaxima: number
+  inscripcionConfirmada: number
+  inscripcionMaxima: number
+  margenOshc: number
+  gananciaBrutaMin: number
+  gananciaBrutaMax: number
+  costosPagoAud: number
+  gananciaNetaMin: number
+  gananciaNetaMax: number
+  tienePendientes: boolean
+  pendientes: string[]
+}
+
+/**
+ * Panel interno "Ganancia LATAM VISA":
+ *  - Fee de servicio LATAM (fee_servicio_latam)
+ *  - Comisión colegio = matricula_neta × comision_pct (si está confirmada; 30% en escenario máximo si es null)
+ *  - Inscripción = inscripcion solo si inscripcion_destino = 'latam' (incluida en máximo si 'por_confirmar')
+ *  - Margen OSHC = oshc - oshc_neto (si oshc_neto != null)
+ *  - = GANANCIA BRUTA
+ *  - − Costos de pago = total × costos_pago_pct
+ *  - = GANANCIA NETA
+ */
+export function calcGananciaLatam(
+  c: Pick<
+    CotizacionEstudio,
+    | 'fee_servicio_latam'
+    | 'matricula_neta'
+    | 'comision_pct'
+    | 'comision_aud'
+    | 'inscripcion'
+    | 'inscripcion_destino'
+    | 'oshc'
+    | 'oshc_neto'
+    | 'total'
+    | 'costos_pago_pct'
+    | 'costos_pago_aud'
+    | 'datos_por_confirmar'
+  >,
+): ResumenGanancia {
+  const feeServicio = Math.round(n(c.fee_servicio_latam))
+  const matNeta = Math.round(n(c.matricula_neta))
+
+  const comisionConfirmada =
+    c.comision_pct != null
+      ? Math.round(c.comision_aud != null ? n(c.comision_aud) : matNeta * n(c.comision_pct))
+      : 0
+  const comisionMaxima =
+    c.comision_pct != null
+      ? comisionConfirmada
+      : Math.round(matNeta * COMISION_REFERENCIA_MAX_PCT)
+
+  const inscripcionConfirmada = c.inscripcion_destino === 'latam' ? Math.round(n(c.inscripcion)) : 0
+  const inscripcionMaxima =
+    c.inscripcion_destino === 'latam' || c.inscripcion_destino === 'por_confirmar'
+      ? Math.round(n(c.inscripcion))
+      : 0
+
+  const margenOshc = c.oshc_neto != null ? Math.round(n(c.oshc) - n(c.oshc_neto)) : 0
+
+  const gananciaBrutaMin = feeServicio + comisionConfirmada + inscripcionConfirmada + margenOshc
+  const gananciaBrutaMax = feeServicio + comisionMaxima + inscripcionMaxima + margenOshc
+
+  const costosPagoAud =
+    c.costos_pago_pct != null
+      ? Math.round(n(c.total) * n(c.costos_pago_pct))
+      : c.costos_pago_aud != null
+        ? Math.round(n(c.costos_pago_aud))
+        : 0
+
+  const gananciaNetaMin = gananciaBrutaMin - costosPagoAud
+  const gananciaNetaMax = gananciaBrutaMax - costosPagoAud
+
+  const setPendientes = new Set<string>(Array.isArray(c.datos_por_confirmar) ? c.datos_por_confirmar : [])
+  if (c.comision_pct == null) setPendientes.add('comision_pct')
+  if (c.inscripcion_destino === 'por_confirmar') setPendientes.add('inscripcion_destino')
+  const pendientes = Array.from(setPendientes)
+
+  return {
+    feeServicio,
+    comisionConfirmada,
+    comisionMaxima,
+    inscripcionConfirmada,
+    inscripcionMaxima,
+    margenOshc,
+    gananciaBrutaMin,
+    gananciaBrutaMax,
+    costosPagoAud,
+    gananciaNetaMin,
+    gananciaNetaMax,
+    tienePendientes: pendientes.length > 0,
+    pendientes,
+  }
+}
+
+export function recalcularCamposGanancia(c: CotizacionEstudio): CotizacionEstudio {
+  const g = calcGananciaLatam(c)
+  return {
+    ...c,
+    visa_onshore: c.student_type === 'onshore',
+    comision_aud: c.comision_pct != null ? g.comisionConfirmada : null,
+    costos_pago_aud: c.costos_pago_pct != null ? g.costosPagoAud : c.costos_pago_aud,
+    ganancia_bruta: g.gananciaBrutaMin,
+    ganancia_neta: g.gananciaNetaMin,
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -185,20 +530,17 @@ export function filaPlanVacia(orden: number): PlanPagoRow {
 /**
  * Plan ELICOS por defecto:
  *  Día 0  → reserva + inscripción
- *  Día 15 → X semanas (matrícula proporcional) + materiales → CoE
+ *  Día 15 → X semanas (matrícula + fee proporcionales) + materiales → CoE
  *  Día 20 → OSHC + Visa 500
- *  Ya en Australia → semanas restantes; fecha real si hay fecha_inicio,
- *                    si no "semana N de clases" (por confirmar).
- * X = semanas para el CoE (default mitad del curso hacia arriba).
- * N = semana del curso en que cae la última cuota (default = X).
+ *  Ya en Australia → semanas restantes (matrícula + fee proporcionales).
  */
 export function generarPlanElicos(c: CotizacionEstudio, X?: number, N?: number): PlanPagoRow[] {
   const pagas = n(c.semanas_pagas)
   const xWeeks = Math.min(Math.max(1, Math.round(X || Math.ceil(pagas / 2) || 1)), Math.max(1, pagas))
   const nWeeks = Math.max(1, Math.round(N || xWeeks))
-  const matricula = n(c.matricula_cliente)
-  const matX = pagas > 0 ? Math.round((matricula * xWeeks) / pagas) : 0
-  const resto = matricula - matX
+  const baseMatricula = matriculaConFee(c)
+  const matX = pagas > 0 ? Math.round((baseMatricula * xWeeks) / pagas) : 0
+  const resto = baseMatricula - matX
   const restoSemanas = Math.max(0, pagas - xWeeks)
 
   const rows: PlanPagoRow[] = [
@@ -216,25 +558,25 @@ export function generarPlanElicos(c: CotizacionEstudio, X?: number, N?: number):
 }
 
 /**
- * Plan VET: cuotas por term pagadas por adelantado (4 terms/año, ~13 semanas).
- * El primer term va al Día 15 (para el CoE); el resto, ya en Australia.
+ * Plan VET / HE: cuotas por term pagadas por adelantado (4 terms/año, ~13 semanas).
+ * Reparte proporcionalmente matrícula + fee.
  */
 export function generarPlanVet(c: CotizacionEstudio, nTerms?: number): PlanPagoRow[] {
   const enrol = n(c.semanas_enrolment) || n(c.semanas_pagas)
   const terms = Math.max(1, Math.round(nTerms || Math.max(1, Math.round(enrol / 13))))
-  const matricula = n(c.matricula_cliente)
-  const perTerm = Math.round(matricula / terms)
+  const baseMatricula = matriculaConFee(c)
+  const perTerm = Math.round(baseMatricula / terms)
 
   const rows: PlanPagoRow[] = [
     { orden: 1, cuando_tipo: 'dia_relativo', dias: 0, fecha: null, semana: null, concepto: 'Reserva de cupo + inscripción', monto: n(c.inscripcion), por_confirmar: false },
-    { orden: 2, cuando_tipo: 'dia_relativo', dias: 15, fecha: null, semana: null, concepto: `Term 1 + materiales → se emite tu CoE`, monto: perTerm + n(c.materiales), por_confirmar: false },
+    { orden: 2, cuando_tipo: 'dia_relativo', dias: 15, fecha: null, semana: null, concepto: 'Term 1 + materiales → se emite tu CoE', monto: perTerm + n(c.materiales), por_confirmar: false },
     { orden: 3, cuando_tipo: 'dia_relativo', dias: 20, fecha: null, semana: null, concepto: 'OSHC + Visa 500 (con CoE)', monto: n(c.oshc) + n(c.visa), por_confirmar: false },
   ]
 
   let orden = 4
   for (let k = 2; k <= terms; k++) {
     const esUltimo = k === terms
-    const monto = esUltimo ? matricula - perTerm * (terms - 1) : perTerm
+    const monto = esUltimo ? baseMatricula - perTerm * (terms - 1) : perTerm
     const offsetSemanas = (k - 1) * 13
     if (c.fecha_inicio) {
       rows.push({ orden, cuando_tipo: 'fecha', dias: null, fecha: addWeeksISO(c.fecha_inicio, offsetSemanas), semana: null, concepto: `Term ${k} (pago por adelantado)`, monto, por_confirmar: false })
@@ -253,13 +595,14 @@ export function cuandoLabel(row: PlanPagoRow, fechaInicio: string | null): strin
     if (fechaInicio) return formatFechaEs(addWeeksISO(fechaInicio, n(row.semana)))
     return `Semana ${n(row.semana)} de clases`
   }
-  // dia_relativo
   const d = n(row.dias)
   return d === 0 ? 'Día 0' : `Día ${d}`
 }
 
 // ---------------------------------------------------------------------------
-// Mapeo al body que ya acepta /api/quote-html (mismo PDF, sin duplicar diseño)
+// Mapeo al body que ya acepta /api/quote-html (mismo PDF, sin duplicar diseño).
+// NUNCA incluye campos internos (comisión, ganancia, costos pago, oshc_neto,
+// inscripcion_destino, datos_por_confirmar, notas_internas).
 // ---------------------------------------------------------------------------
 export type Moneda = 'AUD' | 'USD'
 export interface MoneyOpts { currency?: Moneda; rate?: number }
@@ -275,20 +618,38 @@ export interface QuoteBody {
     extrasGratis?: string[]
     planPagosCustom?: Array<{ cuando: string; concepto: string; monto: number }>
     cotizacion: {
-      blockA: { tuition: number; material: number; enrolment: number; oshcTotal: number; visaTotal: number; subtotalAUD: number }
+      blockA: {
+        tuition: number
+        tuitionLabel?: string
+        serviceFee?: number
+        material: number
+        enrolment: number
+        oshcTotal: number
+        visaTotal: number
+        subtotalAUD: number
+      }
       blockB?: { subtotalAUD: number }
       localCostsCOP?: { biometrics: number; medical: number }
     }
   }>
 }
 
+function buildTuitionLabel(c: Pick<CotizacionEstudio, 'semanas_pagas' | 'semanas_gratis'>): string | undefined {
+  if (c.semanas_pagas != null && c.semanas_gratis != null && c.semanas_gratis > 0) {
+    return `Matrícula (${c.semanas_pagas} sem. pagas · ${c.semanas_gratis} gratis)`
+  }
+  if (c.semanas_pagas != null) {
+    return `Matrícula (${c.semanas_pagas} sem. pagas)`
+  }
+  return undefined
+}
+
 export function mapToQuoteBody(c: CotizacionEstudio, opts?: MoneyOpts): QuoteBody {
   const currency: Moneda = opts?.currency || 'AUD'
   const rate = currency === 'USD' ? n(opts?.rate) || 1 : 1
-  // Convierte montos AUD → moneda de salida (AUD = sin cambio). Los COP NO se tocan.
   const conv = (v: unknown) => (currency === 'USD' ? Math.round(n(v) * rate) : Math.round(n(v)))
 
-  const curso = c.curso || (c.tipo === 'VET' ? 'Vocacional' : 'Inglés General')
+  const curso = c.curso || (c.tipo === 'VET' ? 'Vocacional' : c.tipo === 'HE' ? 'Higher Education' : 'Inglés General')
   const label = `VISA SUBCLASS 500 · ${curso.toUpperCase()}`
 
   const extra = [
@@ -303,6 +664,9 @@ export function mapToQuoteBody(c: CotizacionEstudio, opts?: MoneyOpts): QuoteBod
     c.student_type === 'offshore' && (n(c.biometria_cop) > 0 || n(c.medico_cop) > 0)
       ? { biometrics: n(c.biometria_cop), medical: n(c.medico_cop) }
       : undefined
+
+  const separarFee = Boolean(c.mostrar_fee_separado) && n(c.fee_servicio_latam) > 0
+  const tuitionAud = separarFee ? n(c.matricula_neta) : n(c.matricula_cliente)
 
   return {
     currency,
@@ -336,7 +700,8 @@ export function mapToQuoteBody(c: CotizacionEstudio, opts?: MoneyOpts): QuoteBod
         })),
         cotizacion: {
           blockA: {
-            tuition: conv(c.matricula_cliente),
+            tuition: conv(tuitionAud),
+            ...(separarFee ? { tuitionLabel: buildTuitionLabel(c), serviceFee: conv(c.fee_servicio_latam) } : {}),
             material: conv(c.materiales),
             enrolment: conv(c.inscripcion),
             oshcTotal: conv(c.oshc),
@@ -344,7 +709,6 @@ export function mapToQuoteBody(c: CotizacionEstudio, opts?: MoneyOpts): QuoteBod
             subtotalAUD: conv(c.total),
           },
           blockB: n(c.solvencia_aud) > 0 ? { subtotalAUD: conv(c.solvencia_aud) } : undefined,
-          // Costos locales en COP: NO se convierten (son pagos en Colombia).
           localCostsCOP,
         },
       },
@@ -354,7 +718,7 @@ export function mapToQuoteBody(c: CotizacionEstudio, opts?: MoneyOpts): QuoteBod
 
 // ---------------------------------------------------------------------------
 // Mensaje de WhatsApp (español colombiano, cercano, usando "tú").
-// Nunca incluye datos internos (neto, comisión, notas).
+// Nunca incluye datos internos (neto, comisión, ganancia, notas).
 // ---------------------------------------------------------------------------
 export function buildWhatsapp(c: CotizacionEstudio, opts?: MoneyOpts): string {
   const currency: Moneda = opts?.currency || 'AUD'
@@ -381,8 +745,7 @@ export function buildWhatsapp(c: CotizacionEstudio, opts?: MoneyOpts): string {
 }
 
 // ---------------------------------------------------------------------------
-// Normalización desde Supabase (numeric llega como number, arrays pueden venir
-// null). Deja el objeto listo para el editor.
+// Normalización desde Supabase
 // ---------------------------------------------------------------------------
 function normRow(r: Partial<PlanPagoRow>, i: number): PlanPagoRow {
   return {
@@ -399,6 +762,13 @@ function normRow(r: Partial<PlanPagoRow>, i: number): PlanPagoRow {
 
 export function normalizarEstudio(row: Record<string, unknown>): CotizacionEstudio {
   const planRaw = Array.isArray(row.plan_pagos) ? (row.plan_pagos as Partial<PlanPagoRow>[]) : []
+  const studentType: StudentType = row.student_type === 'onshore' ? 'onshore' : 'offshore'
+  const destinoRaw = row.inscripcion_destino as string | undefined
+  const inscripcionDestino: InscripcionDestino =
+    destinoRaw === 'colegio' || destinoRaw === 'latam' || destinoRaw === 'por_confirmar'
+      ? destinoRaw
+      : 'por_confirmar'
+
   return {
     id: String(row.id),
     created_at: String(row.created_at || ''),
@@ -412,7 +782,7 @@ export function normalizarEstudio(row: Record<string, unknown>): CotizacionEstud
     ciudad_llegada: (row.ciudad_llegada as string) ?? null,
     telefono: (row.telefono as string) ?? null,
     email: (row.email as string) ?? null,
-    student_type: (row.student_type as StudentType) || 'offshore',
+    student_type: studentType,
     colegio: (row.colegio as string) ?? null,
     colegio_nombre_completo: (row.colegio_nombre_completo as string) ?? null,
     tipo: (row.tipo as TipoCurso) ?? null,
@@ -429,14 +799,25 @@ export function normalizarEstudio(row: Record<string, unknown>): CotizacionEstud
     promo_banner: (row.promo_banner as string) ?? null,
     extras_gratis: Array.isArray(row.extras_gratis) ? (row.extras_gratis as string[]) : [],
     matricula_cliente: n(row.matricula_cliente),
+    fee_servicio_latam: n(row.fee_servicio_latam),
+    mostrar_fee_separado: row.mostrar_fee_separado == null ? true : Boolean(row.mostrar_fee_separado),
     materiales: n(row.materiales),
     inscripcion: n(row.inscripcion),
     oshc: n(row.oshc),
     visa: n(row.visa),
+    visa_tarifa_codigo: (row.visa_tarifa_codigo as string) ?? null,
+    visa_onshore: row.visa_onshore == null ? studentType === 'onshore' : Boolean(row.visa_onshore),
     total: n(row.total),
     matricula_neta: row.matricula_neta == null ? null : n(row.matricula_neta),
     comision_pct: row.comision_pct == null ? null : n(row.comision_pct),
     comision_aud: row.comision_aud == null ? null : n(row.comision_aud),
+    inscripcion_destino: inscripcionDestino,
+    oshc_neto: row.oshc_neto == null ? null : n(row.oshc_neto),
+    costos_pago_pct: row.costos_pago_pct == null ? null : n(row.costos_pago_pct),
+    costos_pago_aud: row.costos_pago_aud == null ? null : n(row.costos_pago_aud),
+    ganancia_bruta: row.ganancia_bruta == null ? null : n(row.ganancia_bruta),
+    ganancia_neta: row.ganancia_neta == null ? null : n(row.ganancia_neta),
+    datos_por_confirmar: Array.isArray(row.datos_por_confirmar) ? (row.datos_por_confirmar as string[]) : [],
     notas_internas: (row.notas_internas as string) ?? null,
     solvencia_aud: row.solvencia_aud == null ? null : n(row.solvencia_aud),
     biometria_cop: row.biometria_cop == null ? null : n(row.biometria_cop),

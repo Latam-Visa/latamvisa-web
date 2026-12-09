@@ -2,16 +2,20 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import Link from 'next/link'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { normalizarEstudio } from '@/lib/cotizaciones-estudio'
+import { obtenerTarifasVisaServer } from './_actions/actions'
 import { ListaClient } from './_components/ListaClient'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 
 export default async function CotizacionesEstudioPage() {
-  const { data: filasRaw, error } = await supabaseAdmin
-    .from('cotizaciones_estudio')
-    .select('*')
-    .order('created_at', { ascending: false })
+  const [{ data: filasRaw, error }, tarifas] = await Promise.all([
+    supabaseAdmin
+      .from('cotizaciones_estudio')
+      .select('*')
+      .order('created_at', { ascending: false }),
+    obtenerTarifasVisaServer(),
+  ])
 
   if (error) {
     console.error('[COT-ESTUDIO] listar:', error)
@@ -29,7 +33,7 @@ export default async function CotizacionesEstudioPage() {
   const colegios = Array.from(new Set(filas.map((f) => f.colegio).filter(Boolean) as string[])).sort()
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] space-y-8 pb-10">
+    <div className="mx-auto w-full max-w-[1150px] space-y-8 pb-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-4">
           <Link
@@ -56,7 +60,7 @@ export default async function CotizacionesEstudioPage() {
         </Link>
       </div>
 
-      <ListaClient filas={filas} colegios={colegios} />
+      <ListaClient filas={filas} colegios={colegios} tarifasIniciales={tarifas} />
     </div>
   )
 }

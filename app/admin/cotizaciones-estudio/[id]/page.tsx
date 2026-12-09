@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { isUuid, normalizarEstudio } from '@/lib/cotizaciones-estudio'
+import { obtenerTarifasVisaServer } from '../_actions/actions'
 import { EditorClient } from './_components/EditorClient'
 
 export const dynamic = 'force-dynamic'
@@ -11,11 +12,10 @@ export const fetchCache = 'force-no-store'
 export default async function EstudioDetallePage({ params }: { params: { id: string } }) {
   if (!isUuid(params.id)) notFound()
 
-  const { data, error } = await supabaseAdmin
-    .from('cotizaciones_estudio')
-    .select('*')
-    .eq('id', params.id)
-    .maybeSingle()
+  const [{ data, error }, tarifas] = await Promise.all([
+    supabaseAdmin.from('cotizaciones_estudio').select('*').eq('id', params.id).maybeSingle(),
+    obtenerTarifasVisaServer(),
+  ])
 
   if (error) {
     console.error('[COT-ESTUDIO] detalle:', error)
@@ -25,7 +25,7 @@ export default async function EstudioDetallePage({ params }: { params: { id: str
   const cotizacion = normalizarEstudio(data)
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] space-y-6 pb-16">
+    <div className="mx-auto w-full max-w-[1320px] space-y-6 pb-16">
       <div className="flex items-center gap-4">
         <Link
           href="/admin/cotizaciones-estudio"
@@ -42,7 +42,7 @@ export default async function EstudioDetallePage({ params }: { params: { id: str
         </div>
       </div>
 
-      <EditorClient inicial={cotizacion} />
+      <EditorClient inicial={cotizacion} tarifas={tarifas} />
     </div>
   )
 }

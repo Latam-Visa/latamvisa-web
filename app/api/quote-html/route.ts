@@ -79,6 +79,10 @@ function fillPricingPage(pageHtml: string, params: {
 
   const materialText = cotizacion.blockA.material > 0 ? `${cur} ${cotizacion.blockA.material.toLocaleString('de-DE')}` : 'Incluido';
   const durationText = stages && stages.length > 0 ? ` (${weeksTextToMonths(stages[0].duration)})` : '';
+  const tuitionRowLabel = cotizacion.blockA.tuitionLabel || `Matrícula${durationText}`;
+  const serviceFeeRow = cotizacion.blockA.serviceFee && Number(cotizacion.blockA.serviceFee) > 0
+    ? `\n        <div class="irow"><span>Acompañamiento LATAM VISA</span><span class="amt">${cur} ${Number(cotizacion.blockA.serviceFee).toLocaleString('de-DE')}</span></div>`
+    : '';
 
   // PROMO opcional: filas "GRATIS" adicionales en el desglose — suman 0 al total.
   const extrasGratisHtml = (extrasGratis && extrasGratis.length > 0)
@@ -87,7 +91,7 @@ function fillPricingPage(pageHtml: string, params: {
 
   const inviertesHtml = `
       <div class="itable">
-        <div class="irow"><span>Matrícula${durationText}</span><span class="amt">${cur} ${cotizacion.blockA.tuition.toLocaleString('de-DE')}</span></div>
+        <div class="irow"><span>${tuitionRowLabel}</span><span class="amt">${cur} ${cotizacion.blockA.tuition.toLocaleString('de-DE')}</span></div>${serviceFeeRow}
         <div class="irow"><span>Materiales</span><span class="amt">${materialText}</span></div>
         <div class="irow"><span>Reserva de cupo + inscripción</span><span class="amt">${cur} ${cotizacion.blockA.enrolment.toLocaleString('de-DE')}</span></div>
         <div class="irow"><span>OSHC · seguro médico</span><span class="amt">${cur} ${cotizacion.blockA.oshcTotal.toLocaleString('de-DE')}</span></div>
