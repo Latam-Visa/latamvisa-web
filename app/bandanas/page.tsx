@@ -38,7 +38,7 @@ export default async function BandanasPage() {
 
       <TitularGigante fotos={fotos} />
 
-      <section id="disenos" aria-label="Diseños" className="relative z-10 bg-[#F3F1EC] px-3 py-14 text-black sm:px-10 sm:py-20">
+      <section id="disenos" aria-label="Diseños" className="relative z-10 bg-[#B5E533] px-3 py-14 text-black sm:px-10 sm:py-20">
         <Abanico productos={productos} />
       </section>
 

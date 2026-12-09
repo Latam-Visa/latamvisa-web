@@ -8,7 +8,7 @@ export default function BandanasLayout({ children }: { children: React.ReactNode
   return (
     <CarritoProvider>
       <ScrollSuave />
-      <div className="min-h-screen bg-black font-nosifer [font-synthesis:none] text-white">
+      <div className="min-h-screen bg-[#006837] font-nosifer [font-synthesis:none] text-white">
         <header className="relative flex items-center justify-center gap-3 px-5 py-4">
           <Link href="/" aria-label="LATAM VISA, ir al inicio" className="py-3">
             <Image src="/bandanas/logo-latam.png" alt="LATAM VISA" width={600} height={90} priority className="h-[8px] w-auto sm:h-[10px]" />
@@ -22,7 +22,7 @@ export default function BandanasLayout({ children }: { children: React.ReactNode
           </div>
         </header>
         <main>{children}</main>
-        <footer className="border-t border-white/15 px-5 py-8 text-center text-[12px] text-white/60">
+        <footer className="border-t border-white/20 px-5 py-8 text-center text-[12px] text-white/60">
           LATAM VISA × NOCTIVE · Envíos solo dentro de Australia ·{' '}
           <a href="mailto:future@latamvisas.com.au" className="underline">future@latamvisas.com.au</a>
         </footer>

@@ -23,11 +23,11 @@ export function TitularGigante({ fotos }: { fotos: string[] }) {
   useProgreso(raiz)
   return (
     <section id="titular" ref={raiz} aria-label="Bandana latina para correr, tomar café y parchar"
-      className="relative z-10 -mt-[7vw] overflow-hidden [border-radius:50%_50%_0_0/7vw_7vw_0_0] bg-[#F5F1E6] py-[16vw] text-[#0a0a0a] sm:py-[10vw]">
+      className="relative z-10 -mt-[7vw] overflow-hidden [border-radius:50%_50%_0_0/7vw_7vw_0_0] bg-[#B5E533] py-[16vw] text-[#00391E] sm:py-[10vw]">
       <div aria-hidden="true" className="relative">
         {LINEAS.map((t, i) => (
           <p key={t} className={`whitespace-nowrap text-center text-[15vw] leading-[1.05] will-change-transform sm:text-[12vw] ${DESPLAZA[i]}`}>
-            {i === 3 ? <span className="bg-[#C8FF00] px-[2vw]">{t}</span> : t}
+            {i === 3 ? <span className="bg-[#006837] px-[2vw] text-[#B5E533]">{t}</span> : t}
           </p>
         ))}
       </div>
