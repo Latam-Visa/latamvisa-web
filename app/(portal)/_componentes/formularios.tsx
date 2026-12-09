@@ -1,7 +1,7 @@
 'use client'
 /// <reference types="react-dom/canary" />
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useFormState, useFormStatus } from 'react-dom'
 import { Eye, EyeOff } from 'lucide-react'
@@ -99,10 +99,26 @@ export function BotonGoogle({ siguiente }: { siguiente: string }) {
    pago viene prellenado pero se puede cambiar: la llave es el token. */
 export function FormularioActivar({ token, emailPago, google }: { token: string; emailPago: string; google: boolean }) {
   const [modo, setModo] = useState<'crear' | 'entrar'>('crear')
+  const [correoCrear, setCorreoCrear] = useState(emailPago)
+  const [avisoDesdeEntrar, setAvisoDesdeEntrar] = useState<Estado>(null)
   const [estadoCrear, accionCrear] = useFormState(crearCuenta.bind(null, token), null)
   const [estadoEntrar, accionEntrar] = useFormState(entrarYActivar.bind(null, token), null)
 
+  useEffect(() => {
+    if (estadoEntrar?.cambiarACrear) {
+      if (estadoEntrar.email) setCorreoCrear(estadoEntrar.email)
+      setAvisoDesdeEntrar({ ok: false, mensaje: estadoEntrar.mensaje })
+      setModo('crear')
+    }
+  }, [estadoEntrar])
+
+  useEffect(() => {
+    if (estadoCrear) setAvisoDesdeEntrar(null)
+  }, [estadoCrear])
+
   if (estadoCrear?.ok) return <Mensaje estado={estadoCrear} />
+
+  const mensajeCrear = avisoDesdeEntrar ?? estadoCrear
 
   return (
     <div className="space-y-5">
@@ -113,7 +129,10 @@ export function FormularioActivar({ token, emailPago, google }: { token: string;
             type="button"
             role="tab"
             aria-selected={modo === m}
-            onClick={() => setModo(m)}
+            onClick={() => {
+              setModo(m)
+              if (m === 'entrar') setAvisoDesdeEntrar(null)
+            }}
             className={`rounded-lg min-h-[44px] text-sm font-semibold ${foco} ${modo === m ? 'bg-white shadow-sm text-[#0d2b0d]' : 'text-[#0d2b0d]/60'}`}
           >
             {m === 'crear' ? 'Crear mi cuenta' : 'Ya tengo cuenta'}
@@ -129,13 +148,13 @@ export function FormularioActivar({ token, emailPago, google }: { token: string;
       )}
 
       {modo === 'crear' ? (
-        <form key="crear" action={accionCrear} className="space-y-4">
+        <form key={`crear-${correoCrear}`} action={accionCrear} className="space-y-4">
           <div>
-            <CampoCorreo valor={emailPago} />
+            <CampoCorreo valor={correoCrear} />
             <p className="mt-1.5 text-xs text-[#0d2b0d]/60">Es el correo con el que pagaste. Puedes cambiarlo si prefieres usar otro.</p>
           </div>
           <CampoClave nueva etiquetaTexto="Crea una contraseña" />
-          <Mensaje estado={estadoCrear} />
+          <Mensaje estado={mensajeCrear} />
           <Enviar texto="Crear mi cuenta" cargando="Creando tu cuenta…" />
         </form>
       ) : (

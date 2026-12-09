@@ -25,6 +25,14 @@ export interface SolicitudPorToken {
   servicio: string | null
 }
 
+export interface SolicitudPendiente {
+  id: string
+  token: string
+  email_pago: string
+  nombre_cliente: string | null
+  pais: string
+}
+
 /**
  * Crea la solicitud de un pago. Idempotente por stripe_session_id (UNIQUE):
  * si Stripe reenvía el evento, el insert choca y se devuelve la fila que ya
@@ -56,6 +64,24 @@ export async function solicitudPorToken(token: string): Promise<SolicitudPorToke
     .eq('token', token)
     .maybeSingle()
   return data
+}
+
+/**
+ * Busca la solicitud pendiente de activación más reciente para ese email_pago
+ * (sin distinguir mayúsculas ni espacios al inicio/final).
+ */
+export async function solicitudPendientePorEmail(email: string): Promise<SolicitudPendiente | null> {
+  const limpio = email.trim().toLowerCase()
+  if (!limpio) return null
+  const patron = limpio.replace(/[\\%_]/g, '\\$&')
+  const { data } = await supabaseAdmin
+    .from(TABLA)
+    .select('id, token, email_pago, nombre_cliente, pais')
+    .is('activada_at', null)
+    .ilike('email_pago', `%${patron}%`)
+    .order('created_at', { ascending: false })
+    .limit(10)
+  return data?.find((fila) => fila.email_pago.trim().toLowerCase() === limpio) ?? null
 }
 
 export type ResultadoActivacion = 'activada' | 'ya_tuya' | 'ajena' | 'invalida'

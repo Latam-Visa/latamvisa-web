@@ -4,14 +4,15 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { resend } from '@/lib/resend'
-import { construirCorreoConfirmar, construirCorreoRecuperar } from '@/lib/emails/portal'
-import { activarSolicitud, solicitudPorToken } from '@/lib/portal/solicitudes'
+import { construirCorreoActivacion, construirCorreoConfirmar, construirCorreoRecuperar } from '@/lib/emails/portal'
+import { activarSolicitud, solicitudPendientePorEmail, solicitudPorToken } from '@/lib/portal/solicitudes'
 import { GOOGLE_ACTIVO, SITIO, clientePortal, usuarioActual } from '@/lib/portal/supabase'
-import { mensajeErrorAuth, rutaSegura } from '@/lib/portal/textos'
+import { mensajeErrorAuth, nombrePaisPortal, rutaSegura } from '@/lib/portal/textos'
 
-export type Estado = { ok: boolean; mensaje: string } | null
+export type Estado = { ok: boolean; mensaje: string; cambiarACrear?: boolean; email?: string } | null
 
 const DE = 'LATAM VISA <noreply@latamvisatravel.com>'
+const MENSAJE_SIN_CUENTA = "Todavía no has creado tu cuenta. Usa el link que te enviamos por correo y elige 'Crear mi cuenta'."
 const correoValido = (v: string) => z.string().email().safeParse(v).success
 const leer = (fd: FormData, campo: string) => String(fd.get(campo) || '').trim()
 
@@ -80,7 +81,12 @@ export async function entrarYActivar(token: string, _prev: Estado, fd: FormData)
   if (!correoValido(email) || !password) return { ok: false, mensaje: 'Escribe tu correo y tu contraseña.' }
   const { data, error } = await clientePortal().auth.signInWithPassword({ email, password })
   if (error || !data.user) {
-    if (error?.code !== 'invalid_credentials') registrar('entrar (activar)', error)
+    if (error?.code === 'invalid_credentials') {
+      const pendiente = await solicitudPendientePorEmail(email)
+      if (pendiente) return { ok: false, mensaje: MENSAJE_SIN_CUENTA, cambiarACrear: true, email }
+    } else {
+      registrar('entrar (activar)', error)
+    }
     return { ok: false, mensaje: mensajeErrorAuth(error) }
   }
   return activarYSeguir(token, data.user.id)
@@ -122,7 +128,12 @@ export async function entrar(_prev: Estado, fd: FormData): Promise<Estado> {
   if (!correoValido(email) || !password) return { ok: false, mensaje: 'Escribe tu correo y tu contraseña.' }
   const { error } = await clientePortal().auth.signInWithPassword({ email, password })
   if (error) {
-    if (error.code !== 'invalid_credentials') registrar('entrar', error)
+    if (error.code === 'invalid_credentials') {
+      const pendiente = await solicitudPendientePorEmail(email)
+      if (pendiente) return { ok: false, mensaje: MENSAJE_SIN_CUENTA }
+    } else {
+      registrar('entrar', error)
+    }
     return { ok: false, mensaje: mensajeErrorAuth(error) }
   }
   redirect('/mi-cuenta')
@@ -137,14 +148,31 @@ export async function recuperar(_prev: Estado, fd: FormData): Promise<Estado> {
   const respuesta = { ok: true, mensaje: 'Si hay una cuenta con ese correo, te llegará un enlace para cambiar la contraseña en unos minutos. Revisa también spam.' }
 
   const { data, error } = await supabaseAdmin.auth.admin.generateLink({ type: 'recovery', email })
+  // Máximo un correo cada 10 minutos por dirección, aunque toquen el botón muchas veces.
+  const ventana = Math.floor(Date.now() / 600_000)
+
   if (error || !data.properties?.hashed_token) {
-    if (error?.status !== 404 && error?.code !== 'user_not_found') registrar('link de recuperación', error)
+    if (error?.code === 'user_not_found' || error?.status === 404) {
+      const pendiente = await solicitudPendientePorEmail(email)
+      if (pendiente) {
+        const { asunto, html } = construirCorreoActivacion({
+          nombre: pendiente.nombre_cliente,
+          pais: nombrePaisPortal(pendiente.pais),
+          link: `${SITIO}/activar/${pendiente.token}`,
+        })
+        const { error: errorCorreo } = await resend.emails.send(
+          { from: DE, to: email, subject: asunto, html },
+          { idempotencyKey: `recuperar/${email}/${ventana}` },
+        )
+        if (errorCorreo) console.error('[PORTAL] correo de activación (recuperar) falló', { mensaje: errorCorreo.message })
+      }
+      return respuesta
+    }
+    registrar('link de recuperación', error)
     return respuesta
   }
   const link = `${SITIO}/auth/confirmar?token_hash=${data.properties.hashed_token}&type=recovery&next=${encodeURIComponent('/entrar/nueva-clave')}`
   const { asunto, html } = construirCorreoRecuperar({ link })
-  // Máximo un correo cada 10 minutos por dirección, aunque toquen el botón muchas veces.
-  const ventana = Math.floor(Date.now() / 600_000)
   const { error: errorCorreo } = await resend.emails.send(
     { from: DE, to: email, subject: asunto, html },
     { idempotencyKey: `recuperar/${email}/${ventana}` },
