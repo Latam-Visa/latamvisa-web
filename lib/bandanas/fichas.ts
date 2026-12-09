@@ -193,8 +193,51 @@ const RAICES: Ficha = {
   seccion3: { titulo: 'Ficha Técnica de la Bandana', texto: 'Satín de seda 16-momme con dobladillo enrollado a mano. La caída es fluida y el brillo, suave y satinado.' },
 }
 
+export const SOL_SLUG = 'bandana-sol'
+
+const SOL: Ficha = {
+  ...COMUN,
+  referencia: 'NTV-2026-08',
+  meta: 'Bandanas / Edición Artista · NTV-2026-08',
+  titulo: 'Bandana Sol',
+  subtitulo: 'NOCTIVE · LATINOAMÉRICA · Carré Edición Artista en Satín de Seda 90×90 cm',
+  descripcion:
+    'Bandana cuadrada de satín de seda 90×90 cm pintada en delicada acuarela botánica: campo azul cielo luminoso con ramos flotantes de girasoles amarillo mantequilla, margaritas silvestres y espigas doradas de trigo, enmarcado por un ribete azul cerúleo, banda crema limón con LATINOAMÉRICA en los cuatro bordes y el logo oficial NOCTIVE en amarillo pastel.',
+  pie: 'Carré 90×90 cm · Satín de seda 16-momme · Ref. NTV-2026-08',
+  zonas: [
+    { id: 'completo', etiqueta: 'Completo', origen: '50% 50%', escala: 1 },
+    { id: 'firma', etiqueta: 'Firma y Borde', origen: '29% 70%', escala: 2.7 },
+    { id: 'central', etiqueta: 'Ramo Central', origen: '50% 50%', escala: 2.5 },
+    { id: 'esquina', etiqueta: 'Ramo de Esquina', origen: '50% 22%', escala: 2.6 },
+    { id: 'superior', etiqueta: 'Simetría Superior', origen: '70% 29%', escala: 2.7 },
+  ],
+  figuras: [
+    { fig: 'Fig. 01', zona: 'firma', titulo: 'Logo NOCTIVE en Crema Solar y Borde LATINOAMÉRICA', texto: 'Logo oficial NOCTIVE en amarillo pastel y la palabra LATINOAMÉRICA en azul cerúleo sobre la banda crema limón del perímetro.' },
+    { fig: 'Fig. 02', zona: 'central', titulo: 'Ramo Central de Girasoles y Espigas de Trigo', texto: 'Girasoles amarillo mantequilla, margaritas silvestres y espigas doradas de trigo pintados en acuarela etérea sobre el cielo azul.' },
+    { fig: 'Fig. 03', zona: 'esquina', titulo: 'Ramo Botánico de Esquina y Hojas Salvia', texto: 'Ramos flotantes en las esquinas con hojas verde salvia, brotes y espigas que llenan el campo con simetría radial.' },
+    { fig: 'Fig. 04', zona: 'superior', titulo: 'Borde Superior Careado Hacia Afuera', texto: 'Banda superior con LATINOAMÉRICA y el logo NOCTIVE orientados hacia afuera, en simetría con los otros tres costados.' },
+  ],
+  seccion1: { kicker: '01. Detalles del Estampado', titulo: 'Acercamientos de la Bandana', texto: 'Cada recorte muestra el estampado real de la Bandana Sol. Haz clic en cualquier figura para inspeccionarla arriba en el visor.' },
+  paleta: [
+    { nombre: 'Azul Cielo Luminoso', hex: '#42A4EB', uso: 'Campo principal y atmósfera botánica', pantone: 'Pantone 15-4030 TCX' },
+    { nombre: 'Amarillo Mantequilla', hex: '#F3EFA8', uso: 'Banda perimetral, pétalos claros y logo NOCTIVE', pantone: 'Pantone 12-0626 TCX' },
+    { nombre: 'Azul Cerúleo Profundo', hex: '#2B7CD6', uso: 'Ribete exterior y tipografía LATINOAMÉRICA', pantone: 'Pantone 17-4041 TCX' },
+    { nombre: 'Oro Trigo Solar', hex: '#E6B84C', uso: 'Espigas de trigo y centros cálidos de girasol', pantone: 'Pantone 14-0941 TCX' },
+  ],
+  seccion2: { titulo: 'Cielo, Mantequilla, Cerúleo y Trigo', texto: 'Cuatro tonos de acuarela botánica, estampados sobre satín de seda de brillo suave.' },
+  especificaciones: [
+    { clave: 'Dimensiones', valor: '90.0 × 90.0 cm (Carré clásico)', detalle: 'Formato versátil para cuello, cabeza, muñeca o bolso.' },
+    { clave: 'Tejido y Acabado', valor: 'Satín de seda 16-momme', detalle: 'Dobladillo roulotté enrollado a mano en azul cerúleo.' },
+    { clave: 'Firma en Bordes y Ejes', valor: 'LATINOAMÉRICA · NOCTIVE', detalle: 'LATINOAMÉRICA en los 4 bordes amarillo mantequilla y logo oficial NOCTIVE en doble eje.' },
+    { clave: 'Composición Botánica', valor: 'Acuarela de girasoles, margaritas y trigo', detalle: 'Etérea, sobre cielo azul.' },
+    { clave: 'Cuidado', valor: 'Lavado en seco o a mano en agua fría', detalle: 'Con jabón neutro; planchar del revés a baja temperatura.' },
+  ],
+  seccion3: { titulo: 'Ficha Técnica de la Bandana', texto: 'Satín de seda 16-momme con dobladillo enrollado a mano. La caída es fluida y el brillo, suave y satinado.' },
+}
+
 export const FICHAS: Record<string, Ficha> = {
   [OBSIDIANA_SLUG]: OBSIDIANA,
   [BARROCA_SLUG]: BARROCA,
   [RAICES_SLUG]: RAICES,
+  [SOL_SLUG]: SOL,
 }
