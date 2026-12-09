@@ -235,9 +235,52 @@ const SOL: Ficha = {
   seccion3: { titulo: 'Ficha Técnica de la Bandana', texto: 'Satín de seda 16-momme con dobladillo enrollado a mano. La caída es fluida y el brillo, suave y satinado.' },
 }
 
+export const SABROSURA_SLUG = 'bandana-sabrosura'
+
+const SABROSURA: Ficha = {
+  ...COMUN,
+  referencia: 'NTV-2026-09',
+  meta: 'Bandanas / Edición Beach Club · NTV-2026-09',
+  titulo: 'Bandana Sabrosura',
+  subtitulo: 'SABROSURA · NOCTIVE · Carré Gráfico en Satín de Seda 90×90 cm',
+  descripcion:
+    'Bandana cuadrada de satín de seda 90×90 cm de estética beach-club hipnótica en naranja solar vibrante: 12 filas compactas y ultra-pesadas de la palabra SABROSURA en degradado térmico desde bruma naranja quemado arriba hasta terracota carmesí profundo abajo, rematada con la firma editorial NOCTIVE · LATINOAMÉRICA al pie.',
+  pie: 'Carré 90×90 cm · Satín de seda 16-momme · Ref. NTV-2026-09',
+  zonas: [
+    { id: 'completo', etiqueta: 'Completo', origen: '50% 50%', escala: 1 },
+    { id: 'bruma', etiqueta: 'Bruma Superior', origen: '66% 32%', escala: 2.5 },
+    { id: 'ritmo', etiqueta: 'Ritmo Central', origen: '50% 50%', escala: 2.5 },
+    { id: 'terracota', etiqueta: 'Terracota 100%', origen: '36% 64%', escala: 2.6 },
+    { id: 'firma', etiqueta: 'Firma NOCTIVE', origen: '29% 71%', escala: 3.1 },
+  ],
+  figuras: [
+    { fig: 'Fig. 01', zona: 'bruma', titulo: 'Filas Superiores en Bruma Solar Suave', texto: 'Las primeras filas de SABROSURA emergen en un naranja quemado translúcido, como una bruma de calor sobre el fondo solar.' },
+    { fig: 'Fig. 02', zona: 'ritmo', titulo: 'Monolito Cinético SABROSURA en 12 Filas', texto: 'Doce filas compactas y ultra-pesadas de la palabra SABROSURA crean un ritmo hipnótico que cubre todo el pañuelo.' },
+    { fig: 'Fig. 03', zona: 'terracota', titulo: 'Contraste Máximo en Terracota Carmesí', texto: 'Hacia abajo el degradado térmico se cierra en terracota carmesí profundo, con el máximo contraste sobre el naranja.' },
+    { fig: 'Fig. 04', zona: 'firma', titulo: 'Firma Couture NOCTIVE · LATINOAMÉRICA', texto: 'Sello editorial NOCTIVE · LATINOAMÉRICA en terracota carmesí, en el margen inferior del pañuelo.' },
+  ],
+  seccion1: { kicker: '01. Detalles del Estampado', titulo: 'Acercamientos de la Bandana', texto: 'Cada recorte muestra el estampado real de la Bandana Sabrosura. Haz clic en cualquier figura para inspeccionarla arriba en el visor.' },
+  paleta: [
+    { nombre: 'Naranja Solar Vivo', hex: '#F85A10', uso: 'Fondo superior luminoso y márgenes abiertos', pantone: 'Pantone 16-1356 TCX' },
+    { nombre: 'Mandarina Atardecer', hex: '#EC4506', uso: 'Fondo inferior cálido y base del degradado', pantone: 'Pantone 17-1463 TCX' },
+    { nombre: 'Terracota Bruma', hex: '#B83309', uso: 'Filas superiores en transición térmica suave', pantone: 'Pantone 18-1449 TCX' },
+    { nombre: 'Terracota Carmesí', hex: '#6D1102', uso: 'Filas inferiores 100% y firma NOCTIVE', pantone: 'Pantone 19-1536 TCX' },
+  ],
+  seccion2: { titulo: 'Solar, Mandarina y Terracota', texto: 'Cuatro tonos de un degradado térmico, estampados sobre satín de seda de brillo suave.' },
+  especificaciones: [
+    { clave: 'Dimensiones', valor: '90.0 × 90.0 cm (Carré clásico)', detalle: 'Formato versátil para cuello, cabeza, muñeca o bolso.' },
+    { clave: 'Tejido y Acabado', valor: 'Satín de seda 16-momme', detalle: 'Dobladillo roulotté enrollado a mano en naranja solar.' },
+    { clave: 'Bloque Tipográfico', valor: '12 filas continuas de SABROSURA', detalle: 'En degradado térmico de naranja quemado a terracota.' },
+    { clave: 'Firma de Marca', valor: 'NOCTIVE · LATINOAMÉRICA', detalle: 'Sello editorial en el margen inferior.' },
+    { clave: 'Cuidado', valor: 'Lavado en seco o a mano en agua fría', detalle: 'Con jabón neutro; planchar del revés a baja temperatura.' },
+  ],
+  seccion3: { titulo: 'Ficha Técnica de la Bandana', texto: 'Satín de seda 16-momme con dobladillo enrollado a mano. La caída es fluida y el brillo, suave y satinado.' },
+}
+
 export const FICHAS: Record<string, Ficha> = {
   [OBSIDIANA_SLUG]: OBSIDIANA,
   [BARROCA_SLUG]: BARROCA,
   [RAICES_SLUG]: RAICES,
   [SOL_SLUG]: SOL,
+  [SABROSURA_SLUG]: SABROSURA,
 }

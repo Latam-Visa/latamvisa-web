@@ -21,11 +21,11 @@ export const precio = (n: number) => `$${Number.isInteger(Number(n)) ? Number(n)
 /* Imágenes del anillo de la portada: 6 rombos, un diseño en cada uno.
    `null` = cuadro de color sin imagen. Para poner una foto, guardarla en
    public/bandanas/rueda/ y escribir aquí su ruta, p. ej. '/bandanas/rueda/1.jpg'. */
-export const RUEDA: (string | null)[] = ['/bandanas/rueda/panuelo.jpg', '/bandanas/rueda/barroca.jpg', '/bandanas/rueda/raices.jpg', '/bandanas/rueda/sol.jpg', null, null]
+export const RUEDA: (string | null)[] = ['/bandanas/rueda/panuelo.jpg', '/bandanas/rueda/barroca.jpg', '/bandanas/rueda/raices.jpg', '/bandanas/rueda/sol.jpg', '/bandanas/rueda/sabrosura.jpg', null]
 
 /* A dónde lleva cada diseño del anillo al tocarlo (misma posición que RUEDA).
    `null` = el cuadro no es un enlace. */
-export const RUEDA_ENLACES: (string | null)[] = ['/bandanas/panuelo-noctive-latam', '/bandanas/bandana-barroca', '/bandanas/bandana-raices', '/bandanas/bandana-sol', null, null]
+export const RUEDA_ENLACES: (string | null)[] = ['/bandanas/panuelo-noctive-latam', '/bandanas/bandana-barroca', '/bandanas/bandana-raices', '/bandanas/bandana-sol', '/bandanas/bandana-sabrosura', null]
 
 /* Nombre accesible de cada enlace del anillo. */
-export const RUEDA_NOMBRES: (string | null)[] = ['Bandana Obsidiana', 'Bandana Barroca', 'Bandana Raíces', 'Bandana Sol', null, null]
+export const RUEDA_NOMBRES: (string | null)[] = ['Bandana Obsidiana', 'Bandana Barroca', 'Bandana Raíces', 'Bandana Sol', 'Bandana Sabrosura', null]
