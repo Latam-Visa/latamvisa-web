@@ -15,7 +15,7 @@ const DESPLAZA = [
 // Rombo con las puntas en el borde del cuadro (la foto ya viene girada 45°).
 const ROMBO = 'M50 1.6 L98.4 50 L50 98.4 L1.6 50 Z'
 const FLOTA = [
-  'left-[3%] top-[56%] w-[19vw] max-w-[230px] -rotate-6 [transform:translateY(calc((var(--p,0.5)_-_0.5)*-160px))_rotate(-6deg)]',
+  'left-[3%] top-[48%] w-[19vw] max-w-[230px] -rotate-6 [transform:translateY(calc((var(--p,0.5)_-_0.5)*-160px))_rotate(-6deg)]',
   'right-[5%] top-[30%] w-[26vw] max-w-[300px] rotate-6 [transform:translateY(calc((var(--p,0.5)_-_0.5)*-260px))_rotate(6deg)]',
   'left-[14%] bottom-[6%] w-[20vw] max-w-[240px] rotate-3 [transform:translateY(calc((var(--p,0.5)_-_0.5)*-120px))_rotate(3deg)]',
 ]
