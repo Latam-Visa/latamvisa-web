@@ -15,8 +15,8 @@ const DESPLAZA = [
 // Rombo con las puntas en el borde del cuadro (la foto ya viene girada 45°).
 const ROMBO = 'M50 1.6 L98.4 50 L50 98.4 L1.6 50 Z'
 const FLOTA = [
-  'left-[3%] top-[48%] w-[19vw] max-w-[230px] -rotate-6 [transform:translateY(calc((var(--p,0.5)_-_0.5)*-160px))_rotate(-6deg)]',
-  'right-[5%] top-[30%] w-[26vw] max-w-[300px] rotate-6 [transform:translateY(calc((var(--p,0.5)_-_0.5)*-260px))_rotate(6deg)]',
+  'left-[2%] top-[60%] w-[17vw] max-w-[240px] -rotate-6 [transform:translateY(calc((var(--p,0.5)_-_0.5)*-50px))_rotate(-6deg)]',
+  'right-[2%] top-[58%] w-[17vw] max-w-[240px] rotate-6 [transform:translateY(calc((var(--p,0.5)_-_0.5)*-70px))_rotate(6deg)]',
   'left-[14%] bottom-[6%] w-[20vw] max-w-[240px] rotate-3 [transform:translateY(calc((var(--p,0.5)_-_0.5)*-120px))_rotate(3deg)]',
 ]
 
@@ -39,7 +39,12 @@ export function TitularGigante({ fotos }: { fotos: string[] }) {
           <svg viewBox="0 0 100 100" className="h-full w-full overflow-visible drop-shadow-[0_14px_24px_rgba(0,0,0,0.18)]">
             <defs><clipPath id={`rf-${i}`}><path d={ROMBO} /></clipPath></defs>
             <image href={src} x="-3" y="-3" width="106" height="106" preserveAspectRatio="xMidYMid slice" clipPath={`url(#rf-${i})`} />
-            <path d={ROMBO} fill="none" stroke="#D3FF24" strokeWidth="3.2" strokeLinejoin="round" />
+            {/* borde fino con halo de neón y un rayo de luz que le da la vuelta */}
+            <defs><filter id={`rg-${i}`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" /></filter></defs>
+            <path d={ROMBO} fill="none" stroke="#D3FF24" strokeWidth="3" strokeLinejoin="round" opacity="0.85" filter={`url(#rg-${i})`} />
+            <path d={ROMBO} fill="none" stroke="#0A0A0A" strokeWidth="0.7" strokeLinejoin="round" />
+            <path d={ROMBO} pathLength="520" fill="none" stroke="#D3FF24" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="70 450" className="rayo" style={{ animationDelay: `${-i * 2.2}s` }} />
+            <path d={ROMBO} pathLength="520" fill="none" stroke="#FFFFFF" strokeWidth="0.9" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="70 450" className="rayo" style={{ animationDelay: `${-i * 2.2}s` }} />
           </svg>
         </div>
       ))}

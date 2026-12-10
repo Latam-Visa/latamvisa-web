@@ -1303,3 +1303,8 @@ body::before {
 .hc-scroll::-webkit-scrollbar { width: 6px; }
 .hc-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 999px; }
 .hc-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* Rayo de luz que recorre el borde de los rombos de /bandanas */
+@keyframes rayo { to { stroke-dashoffset: -520; } }
+.rayo { animation: rayo 7.5s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .rayo { animation: none; opacity: 0; } }
