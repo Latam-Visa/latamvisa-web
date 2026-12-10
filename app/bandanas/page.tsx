@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { LEMA } from '@/lib/bandanas/config'
 import { listarBandanas } from '@/lib/bandanas/datos'
-import { Abanico } from './_components/Abanico'
-import { Cierre } from './_components/Cierre'
+import { Rejilla } from './_components/Rejilla'
 import { PistaBajar } from './_components/PistaBajar'
 import { Portada } from './_components/Portada'
 import { Rueda } from './_components/Rueda'
@@ -39,10 +38,9 @@ export default async function BandanasPage() {
       <TitularGigante fotos={fotos} />
 
       <section id="disenos" aria-label="Diseños" className="relative z-10 bg-white px-3 py-14 text-black sm:px-10 sm:py-20">
-        <Abanico productos={productos} />
+        <Rejilla productos={productos} />
       </section>
 
-      <Cierre />
     </>
   )
 }
