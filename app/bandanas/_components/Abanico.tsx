@@ -132,7 +132,7 @@ export function Abanico({ productos }: { productos: Bandana[] }) {
           <Link key={p.id} href={`/bandanas/${p.slug}`} draggable={false} onClick={(ev) => clic(ev, i)}
             ref={(el) => { tarjetas.current[i] = el }} aria-label={`${p.name}, ${precio(p.price_aud)}`}
             className="absolute left-1/2 top-0 block will-change-transform">
-            <div className="relative h-full w-full overflow-hidden rounded-[4%] bg-[#E8E4DA] shadow-[0_20px_44px_rgba(0,0,0,0.22)]">
+            <div className="relative h-full w-full overflow-hidden rounded-[4%] bg-white shadow-[0_20px_44px_rgba(0,0,0,0.22)]">
               {p.images[0] ? (
                 <Image src={p.images[0]} alt="" fill unoptimized draggable={false} sizes="360px" className="object-contain" />
               ) : (

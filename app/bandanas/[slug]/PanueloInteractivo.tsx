@@ -58,7 +58,7 @@ export function PanueloInteractivo({ p, f, rombo, plana }: { p: Bandana; f: Fich
             </div>
 
             <div onPointerMove={mover} onPointerLeave={() => setLente(null)}
-              className={`relative mt-4 aspect-square w-full select-none overflow-hidden border border-[#E6E5DF] ${modo === 'rombo' ? 'bg-[#F5F3EC]' : 'bg-black'} ${modo === 'lupa' ? 'cursor-crosshair touch-none' : ''}`}>
+              className={`relative mt-4 aspect-square w-full select-none overflow-hidden border border-[#E6E5DF] ${modo === 'rombo' ? 'bg-white' : 'bg-black'} ${modo === 'lupa' ? 'cursor-crosshair touch-none' : ''}`}>
               {modo === 'rombo' ? (
                 <Image src={principal} alt={`${f.titulo} — ${rombo ? 'vista rombo' : 'vista plana 90×90 cm'}`} fill unoptimized priority sizes="(min-width: 1024px) 55vw, 100vw"
                   style={{ transformOrigin: zona.origen, transform: `scale(${zona.escala})` }}
@@ -143,7 +143,7 @@ export function PanueloInteractivo({ p, f, rombo, plana }: { p: Bandana; f: Fich
       </section>
 
       {/* ============ 01 · DETALLES ============ */}
-      <section className="border-t border-[#ECEBE6] bg-[#FAF9F7]">
+      <section className="border-t border-[#ECEBE6] bg-white">
         <div className="mx-auto max-w-[1240px] px-5 py-14 lg:px-10 lg:py-20">
           <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#111317]/55">{f.seccion1.kicker}</p>
           <h2 className="mt-3 text-[28px] font-semibold tracking-[-0.02em] text-[#111317] sm:text-[36px]">{f.seccion1.titulo}</h2>
@@ -156,7 +156,7 @@ export function PanueloInteractivo({ p, f, rombo, plana }: { p: Bandana; f: Fich
               return (
                 <li key={fig.fig}>
                   <button onClick={() => elegirZona(fig.zona, true)} className="group block w-full text-left">
-                    <div className="relative aspect-square overflow-hidden border border-[#E6E5DF] bg-[#F5F3EC]">
+                    <div className="relative aspect-square overflow-hidden border border-[#E6E5DF] bg-white">
                       <Image src={principal} alt={`${fig.fig} — ${fig.titulo}`} fill unoptimized sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 100vw"
                         style={{ transformOrigin: z.origen, transform: `scale(${z.escala})` }}
                         className="object-contain transition-opacity group-hover:opacity-90" />
