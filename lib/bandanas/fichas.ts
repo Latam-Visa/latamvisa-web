@@ -277,10 +277,53 @@ const SABROSURA: Ficha = {
   seccion3: { titulo: 'Ficha Técnica de la Bandana', texto: 'Satín de seda 16-momme con dobladillo enrollado a mano. La caída es fluida y el brillo, suave y satinado.' },
 }
 
+export const TURQUESA_SLUG = 'bandana-turquesa'
+
+const TURQUESA: Ficha = {
+  ...COMUN,
+  referencia: 'NTV-2026-10',
+  meta: 'Bandanas / Edición Toile · NTV-2026-10',
+  titulo: 'Bandana Turquesa',
+  subtitulo: 'NOCTIVE · LATINOAMÉRICA · Carré Toile en Satín de Seda 90×90 cm',
+  descripcion:
+    'Bandana cuadrada de satín de seda 90×90 cm en estilo toile-de-jouy grabado fino en turquesa petróleo sobre seda crema champaña: borde sólido petróleo con firma sutil NOCTIVE · LATINOAMÉRICA en las cuatro caras, cenefa geométrica de grecas entrelazadas, medallón circular ornamental al centro, águilas en vuelo, escenas pastorales, montañas y nudos infinitos.',
+  pie: 'Carré 90×90 cm · Satín de seda 16-momme · Ref. NTV-2026-10',
+  zonas: [
+    { id: 'completo', etiqueta: 'Completo', origen: '50% 50%', escala: 1 },
+    { id: 'medallon', etiqueta: 'Medallón Central', origen: '50% 50%', escala: 2.6 },
+    { id: 'aguilas', etiqueta: 'Águilas Grabadas', origen: '43% 36%', escala: 2.5 },
+    { id: 'pastoral', etiqueta: 'Escena Pastoral', origen: '54% 82%', escala: 2.5 },
+    { id: 'firma', etiqueta: 'Borde y Firma', origen: '50% 96%', escala: 2.7 },
+  ],
+  figuras: [
+    { fig: 'Fig. 01', zona: 'medallon', titulo: 'Medallón Circular de Grecas y Nudo Ornamental', texto: 'Medallón circular de grecas entrelazadas con un nudo ornamental en el centro, grabado en turquesa sobre crema champaña.' },
+    { fig: 'Fig. 02', zona: 'aguilas', titulo: 'Águilas en Vuelo al Grabado Fino Turquesa', texto: 'Águilas con plumaje en trazo fino de grabado, en vuelo alrededor del medallón central.' },
+    { fig: 'Fig. 03', zona: 'pastoral', titulo: 'Rebaños, Montañas y Nudos Infinitos', texto: 'Escenas pastorales con rebaños y montañas, acompañadas de nudos infinitos que llenan el campo.' },
+    { fig: 'Fig. 04', zona: 'firma', titulo: 'Firma Sutil NOCTIVE · LATINOAMÉRICA en Borde Petróleo', texto: 'Firma en marfil champaña sobre el borde petróleo, repetida en las cuatro caras del pañuelo.' },
+  ],
+  seccion1: { kicker: '01. Detalles del Estampado', titulo: 'Acercamientos de la Bandana', texto: 'Cada recorte muestra el estampado real de la Bandana Turquesa. Haz clic en cualquier figura para inspeccionarla arriba en el visor.' },
+  paleta: [
+    { nombre: 'Turquesa Petróleo', hex: '#247C90', uso: 'Borde exterior sólido, filetes y acentos del medallón', pantone: 'Pantone 18-4728 TCX' },
+    { nombre: 'Seda Crema Champaña', hex: '#EFE5D8', uso: 'Campo principal luminoso y firma sutil en el borde', pantone: 'Pantone 11-0606 TCX' },
+    { nombre: 'Aguamarina Grabado', hex: '#5DA4B3', uso: 'Tramas finas de águilas, montañas, grecas y rebaños', pantone: 'Pantone 15-4717 TCX' },
+    { nombre: 'Petróleo Profundo', hex: '#175969', uso: 'Contornos nítidos de plumaje, grecas y nudos infinitos', pantone: 'Pantone 19-4526 TCX' },
+  ],
+  seccion2: { titulo: 'Turquesa, Champaña y Petróleo', texto: 'Cuatro tonos de grabado toile, estampados sobre satín de seda de brillo suave.' },
+  especificaciones: [
+    { clave: 'Dimensiones', valor: '90.0 × 90.0 cm (Carré clásico)', detalle: 'Formato versátil para cuello, cabeza, muñeca o bolso.' },
+    { clave: 'Tejido y Acabado', valor: 'Satín de seda 16-momme', detalle: 'Dobladillo roulotté enrollado a mano en turquesa petróleo.' },
+    { clave: 'Firma de Marca Sutil', valor: 'NOCTIVE · LATINOAMÉRICA', detalle: 'En marfil champaña sobre las cuatro caras del borde petróleo.' },
+    { clave: 'Enmarcado y Centro', valor: 'Grecas entrelazadas y medallón', detalle: 'Cenefa de grecas y medallón circular ornamental.' },
+    { clave: 'Cuidado', valor: 'Lavado en seco o a mano en agua fría', detalle: 'Con jabón neutro; planchar del revés a baja temperatura.' },
+  ],
+  seccion3: { titulo: 'Ficha Técnica de la Bandana', texto: 'Satín de seda 16-momme con dobladillo enrollado a mano. La caída es fluida y el brillo, suave y satinado.' },
+}
+
 export const FICHAS: Record<string, Ficha> = {
   [OBSIDIANA_SLUG]: OBSIDIANA,
   [BARROCA_SLUG]: BARROCA,
   [RAICES_SLUG]: RAICES,
   [SOL_SLUG]: SOL,
   [SABROSURA_SLUG]: SABROSURA,
+  [TURQUESA_SLUG]: TURQUESA,
 }

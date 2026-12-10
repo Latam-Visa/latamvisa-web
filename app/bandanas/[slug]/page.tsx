@@ -32,6 +32,10 @@ const FONDO: Record<string, string> = {
   '#EC4506': 'bg-[#EC4506]',
   '#B83309': 'bg-[#B83309]',
   '#6D1102': 'bg-[#6D1102]',
+  '#247C90': 'bg-[#247C90]',
+  '#EFE5D8': 'bg-[#EFE5D8]',
+  '#5DA4B3': 'bg-[#5DA4B3]',
+  '#175969': 'bg-[#175969]',
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
