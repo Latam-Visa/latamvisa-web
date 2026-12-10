@@ -8,7 +8,7 @@ export default function BandanasLayout({ children }: { children: React.ReactNode
   return (
     <CarritoProvider>
       <ScrollSuave />
-      <div className="min-h-screen bg-[#D3FF24] font-nosifer [font-synthesis:none] text-black">
+      <div className="min-h-screen bg-white font-nosifer [font-synthesis:none] text-black">
         <header className="relative flex items-center justify-center gap-3 px-5 py-4">
           <Link href="/" aria-label="LATAM VISA, ir al inicio" className="py-3">
             <Image src="/bandanas/logo-latam.png" alt="LATAM VISA" width={600} height={90} priority className="h-[11px] w-auto sm:h-[14px]" />
