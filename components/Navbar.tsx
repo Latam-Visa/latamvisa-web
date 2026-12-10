@@ -6,14 +6,12 @@ import Link from 'next/link'
 import Image from 'next/image'
 
 const navLinks = [
-  { label: 'Servicios', href: '#servicios' },
-  { label: 'Reagendar cita USA', href: '/reagendamiento-usa' },
-  { label: 'Viajes', href: '/viajes' },
-  { label: 'Bandanas', href: '/bandanas' },
-  { label: 'LATAM LAB', href: '/lab' },
-  { label: 'Proceso', href: '#proceso' },
-  { label: 'Países', href: '#paises' },
-  { label: 'Contacto', href: '#contacto' },
+  { label: 'Visas', href: '/#servicios' },
+  { label: 'Travel', href: '/viajes' },
+  { label: 'Labs', href: '/lab' },
+  { label: 'Volunteers', href: '/voluntariados' },
+  { label: 'Cashflow', href: '/finanzas' },
+  { label: 'Merch', href: '/bandanas' },
 ]
 
 // Single source of truth for the logo chip's box size — both logo.png and
@@ -21,7 +19,7 @@ const navLinks = [
 // public/logo-lt-travel.png's regeneration), so sharing this exact token
 // keeps their visible ink height identical without a page-specific magic
 // number. Change it once here and both navbars scale together.
-const LOGO_BOX_CLASSNAME = 'h-[70px] w-auto object-contain'
+const LOGO_BOX_CLASSNAME = 'h-[54px] 2xl:h-[68px] w-auto object-contain'
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -147,9 +145,28 @@ export default function Navbar() {
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-700 pointer-events-auto ${headerBgClass}`}
       style={{}}
     >
-      <div className="w-full py-5 relative flex items-center justify-between px-6 xl:px-[100px]">
-        {/* CENTER: Logo absolutely centered — same position as before */}
-        <Link href="/" className="absolute left-1/2 -translate-x-1/2 flex items-center">
+      <div className="w-full py-4 xl:py-5 relative flex items-center justify-between xl:grid xl:grid-cols-[1fr_auto_1fr] xl:items-center xl:gap-6 px-6 xl:px-10 2xl:px-[80px]">
+        {/* LEFT: Nav Links (desktop) / Spacer (mobile so hamburger stays on the right) */}
+        <div className="flex items-center min-w-0 xl:justify-self-start">
+          <nav className="hidden xl:flex items-center gap-3.5 2xl:gap-5">
+            {currentNavLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`whitespace-nowrap text-[10px] 2xl:text-[11px] transition-colors duration-500 ${textClass}`}
+                style={{ fontFamily: "'PPMonumentExtended', sans-serif", fontWeight: 700, ...navTextStyle }}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        {/* CENTER: Logo — centered in grid on desktop (never overlaps links), absolute on mobile */}
+        <Link
+          href="/"
+          className="absolute left-1/2 -translate-x-1/2 xl:static xl:translate-x-0 xl:justify-self-center flex items-center shrink-0"
+        >
           {useTravelLogo ? (
             <Image
               src={travelLogoSrc}
@@ -171,35 +188,19 @@ export default function Navbar() {
           )}
         </Link>
 
-        {/* LEFT: Nav Links */}
-        <div className="flex items-center gap-10">
-          <nav className="hidden xl:flex items-center gap-3.5 2xl:gap-6">
-            {currentNavLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`transition-colors duration-500 ${textClass} ${link.href === '/lab' ? 'hidden 2xl:inline' : ''}`}
-                style={{ fontFamily: "'PPMonumentExtended', sans-serif", fontSize: '11px', fontWeight: 700, ...navTextStyle }}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-
         {/* RIGHT: Contact info */}
-        <div className="hidden xl:flex items-start gap-10">
+        <div className="hidden xl:flex items-start justify-self-end gap-6 2xl:gap-10">
           <a
             href="tel:+61426779734"
-            className={`transition-colors duration-500 ${textClass}`}
-            style={{ fontFamily: "'PPMonumentExtended', sans-serif", fontSize: '11px', fontWeight: 700, ...navTextStyle }}
+            className={`whitespace-nowrap text-[10px] 2xl:text-[11px] transition-colors duration-500 ${textClass}`}
+            style={{ fontFamily: "'PPMonumentExtended', sans-serif", fontWeight: 700, ...navTextStyle }}
           >
             +61 426 779 734
           </a>
           <div className="flex flex-col items-end gap-2">
             <a
               href="mailto:future@latamvisas.com.au"
-              className={`transition-colors duration-500 ${textClass}`}
+              className={`whitespace-nowrap transition-colors duration-500 ${textClass}`}
               style={{ fontFamily: '"PPMonumentExtended", sans-serif', fontSize: '10px', fontWeight: 700, ...navTextStyle }}
             >
               future@latamvisas.com.au
@@ -209,7 +210,7 @@ export default function Navbar() {
               <Link
                 href="/entrar"
                 id="nav-iniciar-sesion"
-                className={`px-4 py-1.5 rounded-full border transition-all duration-300 hover:bg-[#C8FF00] hover:border-[#C8FF00] hover:text-[#050505] ${
+                className={`whitespace-nowrap px-4 py-1.5 rounded-full border transition-all duration-300 hover:bg-[#C8FF00] hover:border-[#C8FF00] hover:text-[#050505] ${
                   overLight ? 'border-white/60 text-white' : 'border-[#111111]/60 text-[#111111]'
                 }`}
                 style={{ fontFamily: '"PPMonumentExtended", sans-serif', fontSize: '10px', fontWeight: 700 }}
@@ -223,7 +224,7 @@ export default function Navbar() {
         {/* Mobile Menu Toggle */}
         <button
           onClick={() => setMenuOpen(!menuOpen)}
-          className="xl:hidden flex flex-col gap-1.5 p-2 -mt-1"
+          className="xl:hidden flex flex-col gap-1.5 p-2 -mt-1 ml-auto"
           aria-label="Menú"
         >
           <span className={`block h-px w-6 transition-all duration-300 ${barColor} ${menuOpen ? 'rotate-45 translate-y-2' : ''}`} />
