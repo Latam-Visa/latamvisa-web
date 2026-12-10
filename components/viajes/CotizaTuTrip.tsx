@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useReveal } from './useReveal'
 import { WHATSAPP_HREF } from './whatsapp'
 import { cotizarViaje, type CotizarResultado } from '@/app/viajes/_actions/cotizar'
+import { trackMetaEvent } from '@/lib/meta-pixel'
 import {
   CIUDADES_SALIDA,
   DESTINOS,
@@ -55,8 +56,15 @@ export default function CotizaTuTrip() {
         destinoSlug,
         personas,
       })
-      if (r.ok) setEnviado(r)
-      else setError(r.error)
+      if (r.ok) {
+        setEnviado(r)
+        trackMetaEvent('Lead', {
+          content_name: `Cotización Viajes — ${r.destinoNombre}`,
+          content_category: 'Viajes Cotizador',
+        })
+      } else {
+        setError(r.error)
+      }
     } catch {
       setError('Algo falló al enviar. Intenta de nuevo o escríbenos por WhatsApp.')
     } finally {
@@ -158,7 +166,18 @@ export default function CotizaTuTrip() {
           </div>
         )}
 
-        <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className="mt-8 inline-block font-['PPMonumentExtended'] text-[12px] font-light uppercase tracking-[0.2em] text-black/55 underline decoration-black/25 underline-offset-4 transition-colors hover:text-[#111111]">
+        <a
+          href={WHATSAPP_HREF}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() =>
+            trackMetaEvent('Lead', {
+              content_name: 'Viajes WhatsApp Cotizador',
+              content_category: 'WhatsApp',
+            })
+          }
+          className="mt-8 inline-block font-['PPMonumentExtended'] text-[12px] font-light uppercase tracking-[0.2em] text-black/55 underline decoration-black/25 underline-offset-4 transition-colors hover:text-[#111111]"
+        >
           ¿Prefieres hablar? Cotizar por WhatsApp
         </a>
       </div>
@@ -206,7 +225,18 @@ function Confirmacion({ nombre, destino }: { nombre: string; destino: string }) 
       <p className="vx-body mt-4">
         Recibimos tu solicitud para <strong className="text-[#111111]">{destino}</strong>. Te mandamos la cotización afinada a tu correo en las próximas <strong className="text-[#111111]">24 horas</strong>.
       </p>
-      <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className="vx-cta vx-cta--wa mt-6">
+      <a
+        href={WHATSAPP_HREF}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() =>
+          trackMetaEvent('Lead', {
+            content_name: 'Viajes WhatsApp Confirmación',
+            content_category: 'WhatsApp',
+          })
+        }
+        className="vx-cta vx-cta--wa mt-6"
+      >
         Adelantar por WhatsApp
       </a>
     </div>

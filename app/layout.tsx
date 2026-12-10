@@ -5,12 +5,13 @@ import CustomCursor from '@/components/CustomCursor'
 import { monument, monumentBlack, funnel } from './fonts'
 
 export const metadata: Metadata = {
-  title: 'LATAM VISA — Asesoría Migratoria Premium para Latinoamericanos',
-  description: 'Agencia de asesoría migratoria premium en Brisbane, Australia. Visas de estudio y turismo para Australia, Japón, Inglaterra, Canadá y USA. Atendemos clientes en toda Latinoamérica.',
-  keywords: 'visa australia latinoamericanos, visa estudiante australia, visa turismo australia, agencia visas brisbane, latam visa, asesoría migratoria colombia perú méxico',
+  metadataBase: new URL('https://www.latamvisatravel.com'),
+  title: 'LATAM VISA — Consultora de Viajes, Educación y Trámites de Visa para Latinoamericanos',
+  description: 'Consultora de viajes y educación en Brisbane, Australia. Acompañamiento para visas de estudio y turismo hacia Australia, Estados Unidos, Canadá, Reino Unido, Japón y Nueva Zelanda.',
+  keywords: 'visa australia latinoamericanos, visa estudiante australia, visa turismo australia, consultora viajes brisbane, latam visa, trámites visa turismo colombia perú méxico',
   openGraph: {
-    title: 'LATAM VISA — Tu puerta de entrada a Australia',
-    description: 'Asesoría migratoria premium para latinoamericanos. Visas de estudio, turismo y más.',
+    title: 'LATAM VISA — Tu puerta de entrada a Australia y el mundo',
+    description: 'Consultora de viajes y educación para latinoamericanos. Acompañamiento para visas de estudio, turismo y viajes internacionales.',
     url: 'https://www.latamvisatravel.com',
     siteName: 'LATAM VISA',
     images: [{ url: '/logo.png', width: 800, height: 400, alt: 'LATAM VISA Logo' }],
@@ -19,8 +20,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'LATAM VISA — Asesoría Migratoria Premium',
-    description: 'Tu puerta de entrada a Australia.',
+    title: 'LATAM VISA — Consultora de Viajes y Educación',
+    description: 'Tu puerta de entrada a Australia y el mundo.',
     images: ['/logo.png'],
   },
   robots: { index: true, follow: true },
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${monument.variable} ${monumentBlack.variable} ${funnel.variable}`}>
+    <html lang="es" className={`${monument.variable} ${monumentBlack.variable} ${funnel.variable}`}>
       <head>
         <script
           type="application/ld+json"
@@ -46,7 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               "url": "https://www.latamvisatravel.com",
               "logo": "https://www.latamvisatravel.com/logo.png",
               "image": "https://www.latamvisatravel.com/logo.png",
-              "description": "Agencia de asesoría migratoria premium para latinoamericanos. Especializada en visas de estudio y turismo para Australia, Japón, Inglaterra, Canadá y Estados Unidos.",
+              "description": "Consultora de viajes y educación para latinoamericanos en Brisbane, Australia. Acompañamiento en trámites de visa de estudio y turismo para Australia, Estados Unidos, Canadá, Reino Unido, Japón y Nueva Zelanda.",
               "address": {
                 "@type": "PostalAddress",
                 "addressLocality": "Brisbane",
@@ -67,9 +68,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               ],
               "serviceType": [
                 "Visa de Estudiante Australia",
-                "Visa de Turismo Australia", 
-                "Visa USA desde Australia",
-                "Asesoría Migratoria"
+                "Visa de Turismo Australia",
+                "Visa de Turismo USA desde Australia",
+                "Reagendamiento de cita Visa USA",
+                "Consultoría de Viajes y Educación"
               ],
               "sameAs": [
                 "https://www.instagram.com/latamvisa",

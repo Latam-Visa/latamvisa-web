@@ -77,7 +77,7 @@ export async function POST(req: Request) {
       custom_text: { submit: { message: BANNER_PREVENTA } },
       metadata,
       payment_intent_data: { metadata },
-      success_url: `${sitio}/bandanas/gracias`,
+      success_url: `${sitio}/bandanas/gracias?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${sitio}/bandanas/cancelado${productos.length === 1 ? `?d=${productos[0].slug}` : ''}`,
     })
     return NextResponse.json({ url: session.url })

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
@@ -9,25 +9,17 @@ import confetti from 'canvas-confetti'
 import bgImage from './bg.jpg'
 import { limpiarBorradorReagendamiento } from '@/lib/reagendamiento/storage'
 import { WHATSAPP_LATAM_URL } from '@/lib/reagendamiento/schema'
-
-export interface PurchaseTrackingData {
-  sessionId: string
-  value: number
-}
+import { trackMetaPurchaseOnce, type MetaPurchasePayload } from '@/lib/meta-pixel'
 
 interface GraciasClientProps {
   esReagendamiento: boolean
-  purchaseTracking: PurchaseTrackingData | null
+  purchaseTracking: MetaPurchasePayload | null
 }
-
-const PURCHASE_STORAGE_PREFIX = 'meta_pixel_purchase_reagendamiento:'
 
 export default function GraciasClient({
   esReagendamiento,
   purchaseTracking,
 }: GraciasClientProps) {
-  const firedRef = useRef(false)
-
   useEffect(() => {
     if (esReagendamiento) {
       limpiarBorradorReagendamiento()
@@ -60,54 +52,8 @@ export default function GraciasClient({
 
   // Dispara Meta Pixel Purchase una sola vez por pago verificado en servidor.
   useEffect(() => {
-    if (!esReagendamiento || !purchaseTracking) return
-    const { sessionId, value } = purchaseTracking
-    if (!sessionId || !Number.isFinite(value) || value <= 0) return
-    if (firedRef.current) return
-
-    const storageKey = `${PURCHASE_STORAGE_PREFIX}${sessionId}`
-    try {
-      if (window.sessionStorage.getItem(storageKey) === '1') {
-        firedRef.current = true
-        return
-      }
-    } catch {
-      // Si sessionStorage está bloqueado, el ref igual evita duplicados en el mismo render.
-    }
-
-    const intentarDisparar = (): boolean => {
-      if (firedRef.current) return true
-      const fbq = (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq
-      if (typeof fbq !== 'function') return false
-
-      firedRef.current = true
-      try {
-        window.sessionStorage.setItem(storageKey, '1')
-      } catch {
-        // noop
-      }
-
-      fbq('track', 'Purchase', {
-        value,
-        currency: 'AUD',
-        content_name: 'Reagendamiento cita Visa USA',
-      })
-      return true
-    }
-
-    if (intentarDisparar()) return
-
-    // Si el script afterInteractive de Meta Pixel aún está cargando, reintenta brevemente.
-    let intentos = 0
-    const timer = window.setInterval(() => {
-      intentos += 1
-      if (intentarDisparar() || intentos >= 35) {
-        window.clearInterval(timer)
-      }
-    }, 150)
-
-    return () => window.clearInterval(timer)
-  }, [esReagendamiento, purchaseTracking])
+    return trackMetaPurchaseOnce(purchaseTracking)
+  }, [purchaseTracking])
 
   const containerVariants = {
     hidden: { opacity: 0 },

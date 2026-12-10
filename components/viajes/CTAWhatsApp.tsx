@@ -2,6 +2,7 @@
 import { useRef } from 'react'
 import { useReveal } from './useReveal'
 import { WHATSAPP_HREF } from './whatsapp'
+import { trackMetaEvent } from '@/lib/meta-pixel'
 
 /* 06 — Cierre. Mismo fondo oscuro; acento azulito y un CTA de WhatsApp. */
 
@@ -37,6 +38,12 @@ export default function CTAWhatsApp() {
             href={WHATSAPP_HREF}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() =>
+              trackMetaEvent('Lead', {
+                content_name: 'Viajes WhatsApp Cierre',
+                content_category: 'WhatsApp',
+              })
+            }
             className="vx-cta vx-cta--wa"
           >
             <WhatsAppIcon size={20} />

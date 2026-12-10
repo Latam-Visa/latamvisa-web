@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useLenis, scrollToId } from '@/lib/lenis'
 import { WHATSAPP_HREF } from './whatsapp'
+import { trackMetaEvent } from '@/lib/meta-pixel'
 
 /* Client shell for /viajes: mounts the Lenis + ScrollTrigger rig (a no-op
    under prefers-reduced-motion) and keeps a WhatsApp button reachable at any
@@ -76,6 +77,12 @@ export default function ViajesShell({ children }: { children: React.ReactNode })
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Escríbenos por WhatsApp"
+            onClick={() =>
+              trackMetaEvent('Lead', {
+                content_name: 'Viajes WhatsApp Mobile Bar',
+                content_category: 'WhatsApp',
+              })
+            }
             className="inline-flex min-h-[56px] min-w-[56px] items-center justify-center rounded-2xl bg-[#1C7AE5] text-white transition-transform active:scale-[0.97]"
           >
             <WhatsAppIcon size={24} />

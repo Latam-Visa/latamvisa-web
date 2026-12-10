@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { scrollToId } from '@/lib/lenis'
+import { trackMetaEvent } from '@/lib/meta-pixel'
 
 /* Cotizador-gancho del hero (/viajes). Vive dentro del primer panel del reel
    (el cielo con nubes). El cliente arma su ruta real entre Australia y su país
@@ -81,6 +82,10 @@ export default function HeroCotizador() {
   const verPrecios = (e: React.MouseEvent) => {
     e.preventDefault()
     setOpen(null)
+    trackMetaEvent('Lead', {
+      content_name: 'Viajes Hero Cotizador',
+      content_category: `${origen} -> ${destino}`,
+    })
     scrollToId('cotiza')
   }
 
