@@ -243,8 +243,8 @@ export function Rueda({ lema }: { lema: string }) {
   return (
     <div className="mx-auto w-full max-w-[1240px]">
       <div ref={raiz} className="relative w-full cursor-grab touch-pan-y select-none active:cursor-grabbing">
-        <Escena id="ancha" ancho={1300} anchoPalabra={1240} estirado={1} className="relative hidden sm:block" />
-        <Escena id="movil" ancho={730} anchoPalabra={724} escala={0.8} estirado={1} className="relative sm:hidden" />
+        <Escena id="ancha" ancho={1300} anchoPalabra={1240} estirado={1.7} className="relative hidden sm:block" />
+        <Escena id="movil" ancho={730} anchoPalabra={724} escala={0.8} estirado={1.5} className="relative sm:hidden" />
       </div>
       <div className="flex flex-col items-center px-6 pt-3 text-center sm:pt-5">
         <p className="max-w-[320px] text-[14px] font-bold leading-tight text-black sm:max-w-none sm:text-[clamp(16px,1.9vw,22px)]">{lema}</p>
