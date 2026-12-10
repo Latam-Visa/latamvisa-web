@@ -58,7 +58,7 @@ export function PanueloInteractivo({ p, f, rombo, plana }: { p: Bandana; f: Fich
             </div>
 
             <div onPointerMove={mover} onPointerLeave={() => setLente(null)}
-              className={`relative mt-4 aspect-square w-full select-none overflow-hidden border border-[#E6E5DF] ${modo === 'rombo' ? 'bg-white' : 'bg-black'} ${modo === 'lupa' ? 'cursor-crosshair touch-none' : ''}`}>
+              className={`relative mt-4 aspect-square w-full select-none overflow-hidden ${modo === 'rombo' ? 'bg-white' : 'bg-black'} ${modo === 'lupa' ? 'cursor-crosshair touch-none' : ''}`}>
               {modo === 'rombo' ? (
                 <Image src={principal} alt={`${f.titulo} — ${rombo ? 'vista rombo' : 'vista plana 90×90 cm'}`} fill unoptimized priority sizes="(min-width: 1024px) 55vw, 100vw"
                   style={{ transformOrigin: zona.origen, transform: `scale(${zona.escala})` }}
@@ -156,7 +156,7 @@ export function PanueloInteractivo({ p, f, rombo, plana }: { p: Bandana; f: Fich
               return (
                 <li key={fig.fig}>
                   <button onClick={() => elegirZona(fig.zona, true)} className="group block w-full text-left">
-                    <div className="relative aspect-square overflow-hidden border border-[#E6E5DF] bg-white">
+                    <div className="relative aspect-square overflow-hidden bg-white">
                       <Image src={principal} alt={`${fig.fig} — ${fig.titulo}`} fill unoptimized sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 100vw"
                         style={{ transformOrigin: z.origen, transform: `scale(${z.escala})` }}
                         className="object-contain transition-opacity group-hover:opacity-90" />
