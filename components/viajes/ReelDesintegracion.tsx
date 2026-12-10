@@ -219,6 +219,8 @@ export default function ReelDesintegracion() {
                   preload="auto"
                   poster={v.poster}
                   aria-hidden
+                  onLoadedMetadata={(e) => { e.currentTarget.playbackRate = 0.45 }}
+                  onPlay={(e) => { e.currentTarget.playbackRate = 0.45 }}
                 >
                   <source src={v.src} type="video/mp4" />
                 </video>
@@ -240,7 +242,7 @@ export default function ReelDesintegracion() {
                  lean sobre el cielo. Los VIDEOS de ciudades van SIN velo: nada
                  de bandas oscuras arriba/abajo ("bordes negros"). */}
               {v.hero && (
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/55" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/25" />
               )}
 
               {v.hero ? (

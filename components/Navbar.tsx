@@ -35,7 +35,6 @@ export default function Navbar() {
     { label: 'La idea', href: '/viajes#la-idea' },
     { label: 'Destinos', href: '/viajes#destinos' },
     { label: 'Cotiza', href: '/viajes#cotiza' },
-    { label: 'Bandanas', href: '/bandanas' },
   ]
   const currentNavLinks = pathname === '/viajes' ? travelNavLinks : navLinks
 
@@ -68,7 +67,9 @@ export default function Navbar() {
       if (pathname === '/viajes') {
         // /viajes corre sobre fondo BLANCO: texto y logo oscuros siempre,
         // legibles sobre los gaps blancos y sobre el cielo del hero.
-        setOverLight(false)
+        // Sobre el hero (cielo) la barra es transparente con texto claro;
+        // al bajar pasa a la barra blanca con texto oscuro.
+        setOverLight(scrollY < vh * 0.55)
         return
       }
 
@@ -126,7 +127,7 @@ export default function Navbar() {
     pathname === '/agendar'
       ? 'bg-white/60 backdrop-blur-xl border-b border-white/40'
       : pathname === '/viajes'
-        ? 'bg-white/80 backdrop-blur-md border-b border-black/[0.06]'
+        ? (overLight ? 'bg-transparent border-b border-transparent' : 'bg-white/80 backdrop-blur-md border-b border-black/[0.06]')
         : pathname?.startsWith('/lab')
           ? 'bg-[#150B3F]/80 backdrop-blur-md border-b border-white/10'
           : ''
