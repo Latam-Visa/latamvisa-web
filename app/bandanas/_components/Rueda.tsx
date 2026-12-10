@@ -50,10 +50,10 @@ function Cuadros({ id }: { id: string }) {
                 preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id}-forma)`} />
             )}
             {/* mismo efecto que las letras: halo suave + rayo de luz que recorre el borde */}
-            <path d={FORMA} fill="none" stroke="#FFFFFF" strokeWidth="5" opacity="0.28" strokeLinejoin="round" />
-            <path data-brillo d={FORMA} pathLength={BRILLO_CICLO} fill="none" stroke="#FFFFFF" strokeWidth="5" opacity="0.55" strokeLinecap="round" strokeLinejoin="round"
+            <path d={FORMA} fill="none" stroke="#D3FF24" strokeWidth="5" opacity="0.28" strokeLinejoin="round" />
+            <path data-brillo d={FORMA} pathLength={BRILLO_CICLO} fill="none" stroke="#D3FF24" strokeWidth="5" opacity="0.55" strokeLinecap="round" strokeLinejoin="round"
               strokeDasharray={`70 ${BRILLO_CICLO - 70}`} />
-            <path data-brillo d={FORMA} pathLength={BRILLO_CICLO} fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+            <path data-brillo d={FORMA} pathLength={BRILLO_CICLO} fill="none" stroke="#D3FF24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
               strokeDasharray={`70 ${BRILLO_CICLO - 70}`} />
           </>
         )
@@ -94,9 +94,9 @@ function Escena({ id, ancho, anchoPalabra, escala = 1, estirado = 1, className }
           <path d={PALABRA} fill="#FFFFFF" opacity="0.35" filter={`url(#${id}-halo)`} />
           <path d={PALABRA} fill="#0A0A0A" />
           {/* rayo de luz que rodea los bordes de las letras */}
-          <path data-brillo d={PALABRA} fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"
+          <path data-brillo d={PALABRA} fill="none" stroke="#D3FF24" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"
             strokeDasharray={`70 ${BRILLO_CICLO - 70}`} opacity="0.6" filter={`url(#${id}-destello)`} />
-          <path data-brillo d={PALABRA} fill="none" stroke="#FFFFFF" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round"
+          <path data-brillo d={PALABRA} fill="none" stroke="#D3FF24" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round"
             strokeDasharray={`70 ${BRILLO_CICLO - 70}`} />
         </g>
       </svg>
