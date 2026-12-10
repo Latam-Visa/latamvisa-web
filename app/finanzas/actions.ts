@@ -6,10 +6,13 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { esFecha } from '@/lib/deadlines/dates'
+import { construirCorreoAccesoFinanzas } from '@/lib/emails/finanzas'
 import { BUCKET, borrarTodosMisDatos, estadoActual } from '@/lib/finanzas/datos'
 import { extraerArchivo, narrarPlan, type Extraccion } from '@/lib/finanzas/claude'
 import { FRECUENCIAS, type Plan } from '@/lib/finanzas/plan'
 import type { Narrativa } from '@/lib/finanzas/narrativa'
+import { resend } from '@/lib/resend'
+import { supabaseAdmin } from '@/lib/supabase/admin'
 
 export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; error: string }
 
@@ -49,16 +52,44 @@ export async function entrarConGoogle() {
   redirect(data.url)
 }
 
+const DE_FINANZAS = 'LATAM VISA <noreply@latamvisatravel.com>'
+const TIPOS_OTP_VALIDOS = new Set(['email', 'magiclink', 'signup'])
+
 export async function entrarConEmail(_prev: { ok?: boolean; mensaje?: string } | null, fd: FormData) {
   const email = String(fd.get('email') || '').trim().toLowerCase()
   if (!z.string().email().safeParse(email).success) return { ok: false, mensaje: 'Escribe un correo válido.' }
-  const { supabase } = await estadoActual()
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${origen()}/finanzas/auth/callback` } })
-  if (error) {
-    console.error('[FINANZAS] envío del enlace falló', { code: error.code ?? null, status: error.status ?? null })
-    if (error.status === 429) return { ok: false, mensaje: 'Ya te mandamos un enlace hace poco. Revisa tu correo (también spam) o pide otro en unos minutos.' }
+
+  // Genera el enlace mágico vía admin y lo envía con plantilla propia de LATAM VISA
+  // por Resend (evita el correo genérico de Supabase Auth y funciona en cualquier navegador).
+  const { data, error } = await supabaseAdmin.auth.admin.generateLink({
+    type: 'magiclink',
+    email,
+  })
+
+  if (error || !data.properties?.hashed_token) {
+    console.error('[FINANZAS] generación del enlace falló', { code: error?.code ?? null, status: error?.status ?? null })
+    if (error?.status === 429) {
+      return { ok: false, mensaje: 'Ya te mandamos un enlace hace poco. Revisa tu correo (también spam) o pide otro en unos minutos.' }
+    }
     return { ok: false, mensaje: 'No pudimos enviar el enlace. Intenta en un momento.' }
   }
+
+  const tipoRaw = data.properties.verification_type
+  const tipo = tipoRaw && TIPOS_OTP_VALIDOS.has(tipoRaw) ? tipoRaw : 'magiclink'
+  const link = `${origen()}/finanzas/auth/confirm?token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=${encodeURIComponent(tipo)}`
+  const { asunto, html } = construirCorreoAccesoFinanzas({ link, email })
+  const ventana = Math.floor(Date.now() / 120_000)
+
+  const { error: errorCorreo } = await resend.emails.send(
+    { from: DE_FINANZAS, to: email, subject: asunto, html },
+    { idempotencyKey: `finanzas-acceso/${email}/${ventana}` },
+  )
+
+  if (errorCorreo) {
+    console.error('[FINANZAS] envío por Resend falló', { mensaje: errorCorreo.message })
+    return { ok: false, mensaje: 'No pudimos enviar el enlace. Intenta en un momento.' }
+  }
+
   return { ok: true, mensaje: 'Te enviamos un enlace para entrar. Revisa tu correo: lo puedes abrir desde cualquier navegador o celular.' }
 }
 
