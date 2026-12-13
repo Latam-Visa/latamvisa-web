@@ -2,14 +2,17 @@
 
 import { useRef, useState, useTransition } from 'react'
 import { Check, Loader2, Trash2, Upload } from 'lucide-react'
+import imageCompression from 'browser-image-compression'
 import { convertirHeicAJpeg, esHeic, mensajeArchivoGrande } from '@/lib/aplicaciones/archivos-cliente'
 import { todayBrisbane } from '@/lib/deadlines/dates'
 import { dinero } from '@/lib/finanzas/formato'
 import type { Extraccion } from '@/lib/finanzas/claude'
-import { confirmarSubida, crearSubida, descartarSubida, extraerSubida, type ConfirmacionInput } from '../actions'
+import { confirmarSubida, crearSubida, descartarSubida, type ConfirmacionInput } from '../actions'
 import { Chips, FRECUENCIA_LABEL, btnPrimario, btnSecundario, campo, foco, tarjeta } from './ui'
 
 const MAX = 10 * 1024 * 1024
+const COMPRIMIR_DESDE = 1.5 * 1024 * 1024
+const CLIENT_TIMEOUT_MS = 58_000
 const TIPOS = ['image/png', 'image/jpeg', 'application/pdf']
 
 export interface SubidaPendiente {
@@ -37,46 +40,112 @@ export function Subir({ pendientes }: { pendientes: { id: string; storage_path: 
   const input = useRef<HTMLInputElement>(null)
   const actualizar = (id: string, cambio: Partial<SubidaPendiente>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...cambio } : x)))
 
+  const quitarDeLista = async (id: string) => {
+    try {
+      await descartarSubida(id)
+    } catch {
+      // Aunque falle la red, limpiamos si ya no existe en el servidor en el próximo refresco.
+    }
+    setItems((xs) => xs.filter((x) => x.id !== id))
+  }
+
   const analizar = async (id: string) => {
     actualizar(id, { estado: 'analizando', error: undefined })
-    const r = await extraerSubida(id)
-    if (!r.ok) return actualizar(id, { estado: 'error', error: r.error })
-    actualizar(id, { estado: r.manual ? 'manual' : 'listo', datos: r.datos })
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS)
+
+    try {
+      const res = await fetch('/finanzas/subir/extraer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subidaId: id }),
+        signal: controller.signal,
+      })
+
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data?.ok) {
+        const msg =
+          data?.error ||
+          (res.status === 504
+            ? 'El documento tardó demasiado en analizarse. Si es un PDF muy largo, prueba subiendo un pantallazo del resumen o solo el último mes.'
+            : 'No pudimos analizar este documento. Intenta de nuevo.')
+        actualizar(id, { estado: 'error', error: msg })
+        return
+      }
+
+      actualizar(id, {
+        estado: data.manual ? 'manual' : 'listo',
+        datos: data.datos ?? null,
+      })
+    } catch (err) {
+      const esAbort = err instanceof Error && err.name === 'AbortError'
+      actualizar(id, {
+        estado: 'error',
+        error: esAbort
+          ? 'El análisis tardó demasiado. Si es un PDF largo o pesado, sube un pantallazo del resumen o un extracto más corto.'
+          : 'Se perdió la conexión mientras analizábamos el archivo. Intenta de nuevo.',
+      })
+    } finally {
+      window.clearTimeout(timer)
+    }
   }
 
   const elegir = async (lista: FileList | null) => {
     setAviso('')
-    for (const original of Array.from(lista || [])) {
-      // Fotos de iPhone (HEIC) se pasan a JPEG antes de subir.
-      let file = original
-      try {
-        file = esHeic(original) ? await convertirHeicAJpeg(original) : original
-      } catch {
-        setAviso(`No pudimos convertir «${original.name}». Toma un pantallazo y súbelo de nuevo.`)
-        continue
+    try {
+      for (const original of Array.from(lista || [])) {
+        // Fotos de iPhone (HEIC) se pasan a JPEG antes de subir.
+        let file = original
+        try {
+          file = esHeic(original) ? await convertirHeicAJpeg(original) : original
+        } catch {
+          setAviso(`No pudimos convertir «${original.name}». Toma un pantallazo y súbelo de nuevo.`)
+          continue
+        }
+        if (!TIPOS.includes(file.type)) {
+          setAviso(`«${original.name}»: sube PNG, JPG, HEIC o PDF.`)
+          continue
+        }
+        // Comprime pantallazos grandes (>1.5 MB) para subir y analizar mucho más rápido.
+        if ((file.type === 'image/png' || file.type === 'image/jpeg') && file.size > COMPRIMIR_DESDE) {
+          try {
+            const comprimido = await imageCompression(file, {
+              maxSizeMB: 1.2,
+              maxWidthOrHeight: 1800,
+              useWebWorker: true,
+              fileType: 'image/jpeg',
+            })
+            file = new File([comprimido], file.name.replace(/\.png$/i, '.jpg'), { type: 'image/jpeg' })
+          } catch {
+            // Si falla la compresión, sigue con la imagen original.
+          }
+        }
+        if (file.size > MAX) {
+          setAviso(mensajeArchivoGrande(file, MAX))
+          continue
+        }
+        let r: Awaited<ReturnType<typeof crearSubida>>
+        try {
+          r = await crearSubida({ nombre: file.name, mime: file.type, size: file.size })
+        } catch {
+          setAviso('No pudimos iniciar la subida. Intenta de nuevo.')
+          continue
+        }
+        if (!r.ok) {
+          setAviso(r.error)
+          continue
+        }
+        setItems((xs) => [{ id: r.id, nombre: file.name, estado: 'subiendo' }, ...xs])
+        const put = await fetch(r.signedUrl, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } }).catch(() => null)
+        if (!put?.ok) {
+          actualizar(r.id, { estado: 'error', error: 'No se pudo subir. Intenta de nuevo.' })
+          continue
+        }
+        await analizar(r.id)
       }
-      if (!TIPOS.includes(file.type)) {
-        setAviso(`«${original.name}»: sube PNG, JPG, HEIC o PDF.`)
-        continue
-      }
-      if (file.size > MAX) {
-        setAviso(mensajeArchivoGrande(file, MAX))
-        continue
-      }
-      const r = await crearSubida({ nombre: file.name, mime: file.type, size: file.size })
-      if (!r.ok) {
-        setAviso(r.error)
-        continue
-      }
-      setItems((xs) => [{ id: r.id, nombre: file.name, estado: 'subiendo' }, ...xs])
-      const put = await fetch(r.signedUrl, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } }).catch(() => null)
-      if (!put?.ok) {
-        actualizar(r.id, { estado: 'error', error: 'No se pudo subir. Intenta de nuevo.' })
-        continue
-      }
-      await analizar(r.id)
+    } finally {
+      if (input.current) input.current.value = ''
     }
-    if (input.current) input.current.value = ''
   }
 
   return (
@@ -92,21 +161,37 @@ export function Subir({ pendientes }: { pendientes: { id: string; storage_path: 
       <ul className="space-y-4">
         {items.map((it) => (
           <li key={it.id} className={`${tarjeta} p-4 space-y-3`}>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-semibold break-all">{it.nombre}</p>
               {(it.estado === 'subiendo' || it.estado === 'analizando') && (
                 <span className="inline-flex items-center gap-1.5 text-sm text-[#2F4A00]">
-                  <Loader2 className="w-4 h-4 motion-safe:animate-spin" /> {it.estado === 'subiendo' ? 'Subiendo…' : 'Haciendo tu análisis…'}
+                  <Loader2 className="w-4 h-4 motion-safe:animate-spin shrink-0" />
+                  {it.estado === 'subiendo' ? 'Subiendo…' : 'Analizando documento…'}
                 </span>
               )}
             </div>
+            {it.estado === 'analizando' && (
+              <p className="text-xs text-[#0d2b0d]/60">
+                Esto suele tardar entre 5 y 25 segundos (un poco más en extractos PDF largos).
+              </p>
+            )}
             {it.estado === 'subido' && (
-              <button type="button" className={btnSecundario} onClick={() => analizar(it.id)}>Analizar</button>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={btnPrimario} onClick={() => analizar(it.id)}>Analizar</button>
+                <button type="button" className={btnSecundario} onClick={() => quitarDeLista(it.id)}>
+                  <Trash2 className="w-4 h-4" /> Borrar
+                </button>
+              </div>
             )}
             {it.estado === 'error' && (
               <div className="space-y-2">
                 <p role="alert" className="text-sm text-red-700">{it.error}</p>
-                <button type="button" className={btnSecundario} onClick={() => analizar(it.id)}>Reintentar</button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={btnSecundario} onClick={() => analizar(it.id)}>Reintentar</button>
+                  <button type="button" className={btnSecundario} onClick={() => quitarDeLista(it.id)}>
+                    <Trash2 className="w-4 h-4" /> Borrar
+                  </button>
+                </div>
               </div>
             )}
             {it.estado === 'manual' && <Manual id={it.id} onListo={() => setItems((xs) => xs.filter((x) => x.id !== it.id))} />}

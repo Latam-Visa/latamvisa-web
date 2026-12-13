@@ -1,6 +1,6 @@
 // Llamadas a Claude para Finanzas: leer un archivo (extracción) y escribir
 // "tu análisis" (narrativa). Ambas con herramienta y esquema estrictos,
-// validadas con zod y con un reintento.
+// validadas con zod.
 //
 // Privacidad: nunca se loguean contenidos, saldos ni el JSON extraído; solo
 // el tipo de error. El único tercero que ve los datos es esta llamada.
@@ -13,16 +13,24 @@ import { AI_MODELS } from '@/lib/constants'
 import { datosNarrativa, mencionaIA, narrativaSchema, numerosInventados, type Narrativa } from './narrativa'
 import type { Plan } from './plan'
 
-const MODELO = AI_MODELS.generation // 'claude-sonnet-4-6'
+const MODELO_EXTRACCION = AI_MODELS.extraction // 'claude-haiku-4-5' (3–4x más rápido para PDFs/pantallazos)
+const MODELO_NARRATIVA = AI_MODELS.generation // 'claude-sonnet-4-6'
+const TIMEOUT_EXTRACCION_MS = 45_000
+const TIMEOUT_NARRATIVA_MS = 35_000
 
 const RESTRICCION =
   'Esta herramienta solo ayuda a organizar la plata y el flujo de caja. No es asesoría financiera: ' +
   'nunca recomiendes productos financieros, inversiones, bancos, prestamistas, tarjetas de crédito, ' +
   'super funds ni marcas específicas.'
 
-function cliente() {
+function cliente(timeoutMs: number) {
   if (!process.env.ANTHROPIC_API_KEY) throw new Error('Falta ANTHROPIC_API_KEY')
-  return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+  // maxRetries: 0 evita que el SDK multiplique reintentos silenciosos por encima del límite de 60s de Vercel.
+  return new Anthropic({
+    apiKey: process.env.ANTHROPIC_API_KEY,
+    timeout: timeoutMs,
+    maxRetries: 0,
+  })
 }
 
 function logError(etapa: string, err: unknown) {
@@ -31,7 +39,8 @@ function logError(etapa: string, err: unknown) {
 }
 
 // ── Extracción ────────────────────────────────────────────────────────────
-const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/
+const fecha = z.string().regex(FECHA_RE)
 const monto = z.number().finite()
 
 export const extraccionSchema = z.object({
@@ -44,6 +53,107 @@ export const extraccionSchema = z.object({
   periodo: z.object({ desde: fecha, hasta: fecha }).nullable(),
 })
 export type Extraccion = z.infer<typeof extraccionSchema>
+
+const FRECUENCIAS_VALIDAS = new Set(['semanal', 'quincenal', 'mensual', 'trimestral', 'anual'])
+
+function limpiarTexto(v: unknown, max: number): string {
+  return typeof v === 'string' ? v.trim().slice(0, max) : ''
+}
+
+function numeroFinito(v: unknown): number | null {
+  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.replace(/[$,\s]/g, '')) : NaN
+  return Number.isFinite(n) ? n : null
+}
+
+function fechaOpcional(v: unknown): string | null {
+  if (typeof v !== 'string') return null
+  const s = v.trim().slice(0, 10)
+  return FECHA_RE.test(s) ? s : null
+}
+
+/**
+ * Normaliza la salida del modelo antes de validar con Zod para que un detalle
+ * menor (un signo negativo en un débito, una fila sin fecha o >30 categorías)
+ * nunca descarte toda la extracción ni dispare un reintento lento.
+ */
+export function normalizarExtraccion(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object') return raw
+  const obj = raw as Record<string, unknown>
+
+  const cuentas = Array.isArray(obj.cuentas)
+    ? obj.cuentas
+        .map((c) => {
+          if (!c || typeof c !== 'object') return null
+          const r = c as Record<string, unknown>
+          const nombre = limpiarTexto(r.nombre, 120)
+          const saldo = numeroFinito(r.saldo)
+          if (!nombre || saldo === null) return null
+          const disponible = r.disponible === null || r.disponible === undefined ? null : numeroFinito(r.disponible)
+          return { nombre, saldo, disponible, fecha: fechaOpcional(r.fecha) }
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null)
+        .slice(0, 20)
+    : []
+
+  const cuotas = Array.isArray(obj.cuotas)
+    ? obj.cuotas
+        .map((q) => {
+          if (!q || typeof q !== 'object') return null
+          const r = q as Record<string, unknown>
+          const acreedor = limpiarTexto(r.acreedor, 120)
+          const f = fechaOpcional(r.fecha)
+          const m = numeroFinito(r.monto)
+          if (!acreedor || !f || m === null) return null
+          const positivo = Math.abs(m)
+          if (!(positivo > 0)) return null
+          return { acreedor, fecha: f, monto: positivo }
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null)
+        .slice(0, 60)
+    : []
+
+  const cargos_recurrentes = Array.isArray(obj.cargos_recurrentes)
+    ? obj.cargos_recurrentes
+        .map((g) => {
+          if (!g || typeof g !== 'object') return null
+          const r = g as Record<string, unknown>
+          const comercio = limpiarTexto(r.comercio, 120)
+          const m = numeroFinito(r.monto)
+          const frecRaw = typeof r.frecuencia === 'string' ? r.frecuencia.trim().toLowerCase() : ''
+          const frecuencia = FRECUENCIAS_VALIDAS.has(frecRaw) ? frecRaw : 'mensual'
+          if (!comercio || m === null) return null
+          const positivo = Math.abs(m)
+          if (!(positivo > 0)) return null
+          return { comercio, monto: positivo, frecuencia }
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null)
+        .slice(0, 40)
+    : []
+
+  const resumen_categorias = Array.isArray(obj.resumen_categorias)
+    ? obj.resumen_categorias
+        .map((c) => {
+          if (!c || typeof c !== 'object') return null
+          const r = c as Record<string, unknown>
+          const categoria = limpiarTexto(r.categoria, 60)
+          const total = numeroFinito(r.total)
+          if (!categoria || total === null) return null
+          return { categoria, total: Math.abs(total) }
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null)
+        .slice(0, 30)
+    : []
+
+  let periodo: { desde: string; hasta: string } | null = null
+  if (obj.periodo && typeof obj.periodo === 'object') {
+    const p = obj.periodo as Record<string, unknown>
+    const desde = fechaOpcional(p.desde)
+    const hasta = fechaOpcional(p.hasta)
+    if (desde && hasta) periodo = { desde, hasta }
+  }
+
+  return { cuentas, cuotas, cargos_recurrentes, resumen_categorias, periodo }
+}
 
 const HERRAMIENTA_EXTRACCION: Anthropic.Tool = {
   name: 'registrar_datos',
@@ -116,7 +226,8 @@ const PROMPT_EXTRACCION =
   'Lee este pantallazo o extracto bancario (puede ser de un banco australiano o de una app BNPL) y llama a ' +
   'registrar_datos. Reglas: copia solo lo que se ve, no inventes ni estimes; montos en número positivo sin ' +
   'símbolo; fechas en YYYY-MM-DD (si el año no se ve, usa el más probable según el documento); si algo no ' +
-  'aparece, deja la lista vacía o null; los ingresos (sueldo, depósitos) nunca son cargos ni gastos. ' + RESTRICCION
+  'aparece, deja la lista vacía o null; los ingresos (sueldo, depósitos) nunca son cargos ni gastos; ' +
+  'en extractos largos, agrupa el gasto por categoría en máximo 15 categorías principales. ' + RESTRICCION
 
 // Algunos PDFs traen un BOM o bytes basura antes de "%PDF" y la API responde 400.
 export function limpiarPdf(buf: Buffer): Buffer {
@@ -124,7 +235,23 @@ export function limpiarPdf(buf: Buffer): Buffer {
   return i > 0 ? buf.subarray(i) : buf
 }
 
-type ResultadoExtraccion = { ok: true; datos: Extraccion } | { ok: false; motivo: 'formato' | 'invalido' | 'error' }
+export type MotivoErrorExtraccion = 'formato' | 'muy_grande' | 'timeout' | 'invalido' | 'error'
+export type ResultadoExtraccion =
+  | { ok: true; datos: Extraccion }
+  | { ok: false; motivo: MotivoErrorExtraccion }
+
+function clasificarErrorApi(err: unknown): MotivoErrorExtraccion {
+  const e = err as { status?: number; name?: string; message?: string }
+  const nombre = (e?.name || '').toLowerCase()
+  const msg = (e?.message || '').toLowerCase()
+  if (nombre.includes('timeout') || nombre.includes('abort') || msg.includes('timed out')) {
+    return 'timeout'
+  }
+  if (e?.status === 413 || (e?.status === 400 && (msg.includes('page') || msg.includes('too large') || msg.includes('pdf') || msg.includes('token')))) {
+    return 'muy_grande'
+  }
+  return 'error'
+}
 
 export async function extraerArchivo(contenido: Buffer, mime: string): Promise<ResultadoExtraccion> {
   let bloque: Anthropic.ContentBlockParam
@@ -136,11 +263,19 @@ export async function extraerArchivo(contenido: Buffer, mime: string): Promise<R
     return { ok: false, motivo: 'formato' } // HEIC que no se convirtió en el navegador
   }
 
-  const anthropic = cliente()
+  let anthropic: Anthropic
+  try {
+    anthropic = cliente(TIMEOUT_EXTRACCION_MS)
+  } catch (err) {
+    logError('extracción (config)', err)
+    return { ok: false, motivo: 'error' }
+  }
+
+  const inicio = Date.now()
   for (let intento = 0; intento < 2; intento++) {
     try {
       const msg = await anthropic.messages.create({
-        model: MODELO,
+        model: MODELO_EXTRACCION,
         max_tokens: 4000,
         temperature: 0,
         tools: [HERRAMIENTA_EXTRACCION],
@@ -148,12 +283,17 @@ export async function extraerArchivo(contenido: Buffer, mime: string): Promise<R
         messages: [{ role: 'user', content: [bloque, { type: 'text', text: PROMPT_EXTRACCION }] }],
       })
       const uso = msg.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use')
-      const parsed = extraccionSchema.safeParse(uso?.input)
+      const parsed = extraccionSchema.safeParse(normalizarExtraccion(uso?.input))
       if (parsed.success) return { ok: true, datos: parsed.data }
       console.error('[FINANZAS] extracción con formato inválido', { intento })
+      if (Date.now() - inicio > 18_000) return { ok: false, motivo: 'invalido' }
     } catch (err) {
       logError('extracción', err)
-      if (intento === 1) return { ok: false, motivo: 'error' }
+      const motivo = clasificarErrorApi(err)
+      // Nunca reintentar si ya se agotó el tiempo o si el PDF excede límites de la API.
+      if (motivo === 'timeout' || motivo === 'muy_grande' || intento === 1 || Date.now() - inicio > 18_000) {
+        return { ok: false, motivo }
+      }
     }
   }
   return { ok: false, motivo: 'invalido' }
@@ -212,12 +352,18 @@ function promptNarrativa(datos: unknown, rechazo?: string) {
 
 export async function narrarPlan(plan: Plan): Promise<Narrativa | null> {
   const datos = datosNarrativa(plan)
-  const anthropic = cliente()
+  let anthropic: Anthropic
+  try {
+    anthropic = cliente(TIMEOUT_NARRATIVA_MS)
+  } catch (err) {
+    logError('narrativa (config)', err)
+    return null
+  }
   let rechazo: string | undefined
   for (let intento = 0; intento < 2; intento++) {
     try {
       const msg = await anthropic.messages.create({
-        model: MODELO,
+        model: MODELO_NARRATIVA,
         max_tokens: 1500,
         temperature: 0.4,
         tools: [HERRAMIENTA_NARRATIVA],
