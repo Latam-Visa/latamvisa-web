@@ -25,6 +25,7 @@ const INVALID: Res = { success: false, error: 'Invalid data.' }
 function revalidar() {
   revalidatePath('/admin/sales')
   revalidatePath('/admin/sales/report')
+  revalidatePath('/admin/prospeccion')
   revalidatePath('/admin')
 }
 

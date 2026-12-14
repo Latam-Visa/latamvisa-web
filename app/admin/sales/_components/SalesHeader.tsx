@@ -5,6 +5,7 @@ export function SalesHeader({ active }: { active: 'pipeline' | 'report' }) {
   const tabs = [
     { key: 'pipeline', href: '/admin/sales', label: 'Pipeline' },
     { key: 'report', href: '/admin/sales/report', label: 'Weekly report' },
+    { key: 'prospeccion', href: '/admin/prospeccion', label: 'Prospección Colette' },
   ]
   return (
     <header className="pt-2">
