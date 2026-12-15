@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { esFecha } from '@/lib/deadlines/dates'
-import { CATEGORIAS, HABITOS, SLOTS } from '@/lib/deadlines/routine'
+import { HABITOS, PRIORIDADES, RAMAS, SLOTS } from '@/lib/deadlines/routine'
 import {
   COOKIE_DESBLOQUEO,
   DURACION_MS,
@@ -31,7 +31,16 @@ const fecha = z.string().refine(esFecha, 'Fecha inválida')
 const tareaSchema = z.object({
   due_date: fecha,
   slot: z.enum(SLOTS),
-  category: z.enum(CATEGORIAS),
+  rama: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || (RAMAS as readonly string[]).includes(v), 'Rama inválida'),
+  prioridad: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || (PRIORIDADES as readonly string[]).includes(v), 'Prioridad inválida'),
   title: z.string().trim().min(1, 'Escribe un título').max(200),
   notes: z
     .string()
@@ -100,7 +109,7 @@ export async function createTask(input: TareaInput): Promise<Resultado> {
   if (!deadlinesDesbloqueado()) return BLOQUEADO
   const parsed = tareaSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos.' }
-  const { error } = await supabaseAdmin.from('admin_deadlines').insert({ ...parsed.data, done: false })
+  const { error } = await supabaseAdmin.from('admin_deadlines').insert({ ...parsed.data, category: 'latam', done: false })
   return error ? ERROR_DB : terminar()
 }
 
@@ -109,7 +118,7 @@ export async function updateTask(taskId: string, input: TareaInput): Promise<Res
   if (!id.safeParse(taskId).success) return { ok: false, error: 'Tarea inválida.' }
   const parsed = tareaSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos.' }
-  const { error } = await supabaseAdmin.from('admin_deadlines').update({ ...parsed.data, updated_at: ahora() }).eq('id', taskId)
+  const { error } = await supabaseAdmin.from('admin_deadlines').update({ ...parsed.data, category: 'latam', updated_at: ahora() }).eq('id', taskId)
   return error ? ERROR_DB : terminar()
 }
 

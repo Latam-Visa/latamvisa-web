@@ -1,4 +1,4 @@
-import { COLOR_CATEGORIA, ETIQUETA_CATEGORIA, type CategoriaBloque, type Categoria, type Slot } from '@/lib/deadlines/routine'
+import { COLOR_CATEGORIA, COLOR_PRIORIDAD, ETIQUETA_CATEGORIA, ETIQUETA_PRIORIDAD, type CategoriaBloque, type Categoria, type Prioridad, type Slot } from '@/lib/deadlines/routine'
 import type { Fecha } from '@/lib/deadlines/dates'
 
 export interface Tarea {
@@ -9,6 +9,8 @@ export interface Tarea {
   title: string
   notes: string | null
   done: boolean
+  rama: string | null
+  prioridad: Prioridad | null
 }
 
 export type Resultado = { ok: true } | { ok: false; error: string }
@@ -32,5 +34,27 @@ export function Swatch({ categoria, size = 10 }: { categoria: CategoriaBloque; s
       style={{ width: size, height: size, backgroundColor: COLOR_CATEGORIA[categoria] }}
       title={ETIQUETA_CATEGORIA[categoria]}
     />
+  )
+}
+
+export function PuntoPrioridad({ prioridad }: { prioridad: Prioridad | null }) {
+  if (!prioridad) return null
+  return (
+    <span
+      role="img"
+      aria-label={`Prioridad ${ETIQUETA_PRIORIDAD[prioridad]}`}
+      title={`Prioridad ${ETIQUETA_PRIORIDAD[prioridad]}`}
+      className="inline-block shrink-0 w-2.5 h-2.5 rounded-full"
+      style={{ backgroundColor: COLOR_PRIORIDAD[prioridad] }}
+    />
+  )
+}
+
+export function EtiquetaRama({ rama }: { rama: string | null }) {
+  if (!rama) return null
+  return (
+    <span className="inline-block rounded-md bg-[#C8FF00]/40 border border-[#2F4A00]/20 text-[#2F4A00] text-[11px] font-semibold leading-none px-1.5 py-1">
+      {rama}
+    </span>
   )
 }

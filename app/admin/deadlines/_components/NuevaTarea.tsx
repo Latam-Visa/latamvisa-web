@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from 'react'
 import { Plus } from 'lucide-react'
-import { CATEGORIAS, ETIQUETA_CATEGORIA, ETIQUETA_SLOT, SLOTS } from '@/lib/deadlines/routine'
+import { ETIQUETA_PRIORIDAD, ETIQUETA_SLOT, PRIORIDADES, RAMAS, SLOTS } from '@/lib/deadlines/routine'
 import type { Fecha } from '@/lib/deadlines/dates'
 import { btnPrimario, btnSecundario, campo, tarjeta, type Resultado } from './ui'
 import type { TareaInput } from '../actions'
@@ -18,7 +18,8 @@ export function NuevaTarea({ fechaInicial, crear }: { fechaInicial: Fecha; crear
     const input: TareaInput = {
       due_date: String(fd.get('due_date') || ''),
       slot: String(fd.get('slot')) as TareaInput['slot'],
-      category: String(fd.get('category')) as TareaInput['category'],
+      rama: String(fd.get('rama') || ''),
+      prioridad: String(fd.get('prioridad') || ''),
       title: String(fd.get('title') || ''),
       notes: String(fd.get('notes') || ''),
     }
@@ -53,11 +54,21 @@ export function NuevaTarea({ fechaInicial, crear }: { fechaInicial: Fecha; crear
               ))}
             </select>
           </label>
-          <label className="col-span-2 text-xs font-semibold text-[#0d2b0d]">
-            Categoría
-            <select name="category" defaultValue="latam" className={`${campo} mt-1`}>
-              {CATEGORIAS.map((c) => (
-                <option key={c} value={c}>{ETIQUETA_CATEGORIA[c]}</option>
+          <label className="text-xs font-semibold text-[#0d2b0d]">
+            Rama
+            <select name="rama" defaultValue="" className={`${campo} mt-1`}>
+              <option value="">Sin rama</option>
+              {RAMAS.map((r) => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-[#0d2b0d]">
+            Prioridad
+            <select name="prioridad" defaultValue="" className={`${campo} mt-1`}>
+              <option value="">Sin prioridad</option>
+              {PRIORIDADES.map((p) => (
+                <option key={p} value={p}>{ETIQUETA_PRIORIDAD[p]}</option>
               ))}
             </select>
           </label>

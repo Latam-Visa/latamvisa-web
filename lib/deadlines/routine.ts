@@ -5,6 +5,15 @@ import { indiceDia, type Fecha } from './dates'
 
 export const CATEGORIAS = ['latam', 'ingenieria', 'estudio', 'ingles', 'cuerpo', 'vida', 'hito'] as const
 export type Categoria = (typeof CATEGORIAS)[number]
+export const RAMAS = [
+  'Ventas', 'Travel', 'Web', 'Estudiantes', 'Marketing', 'Contenido', 'Merch', 'Automatización',
+  'Técnico', 'Operación', 'Legal', 'Labs', 'Cashflow', 'Producto', 'Visión',
+] as const
+export type Rama = (typeof RAMAS)[number]
+export const PRIORIDADES = ['alta', 'media', 'baja'] as const
+export type Prioridad = (typeof PRIORIDADES)[number]
+export const COLOR_PRIORIDAD: Record<Prioridad, string> = { alta: '#DC2626', media: '#EA580C', baja: '#9CA3AF' }
+export const ETIQUETA_PRIORIDAD: Record<Prioridad, string> = { alta: 'Alta', media: 'Media', baja: 'Baja' }
 export const SLOTS = ['am', 'pm', 'noche', 'hito'] as const
 export type Slot = (typeof SLOTS)[number]
 

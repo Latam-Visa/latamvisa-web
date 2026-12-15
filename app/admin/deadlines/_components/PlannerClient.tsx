@@ -3,7 +3,7 @@
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { HABITOS, type Habito } from '@/lib/deadlines/routine'
+import { HABITOS, RAMAS, type Habito } from '@/lib/deadlines/routine'
 import { addDays, diasDeLaSemana, formatEs, startOfWeek, type Fecha } from '@/lib/deadlines/dates'
 import { createTask, deleteTask, moveTask, toggleHabit, toggleTask, updateTask, type TareaInput } from '../actions'
 import { DayCard } from './DayCard'
@@ -48,7 +48,10 @@ export function PlannerClient({
   habitos: string[]
 }) {
   const [, startTransition] = useTransition()
-  const [tareas, aplicar] = useOptimistic(tareasServidor, reducirTareas)
+  const [todas, aplicar] = useOptimistic(tareasServidor, reducirTareas)
+  const [rama, setRama] = useState<string>('Todas')
+  const tareas = rama === 'Todas' ? todas : todas.filter((t) => t.rama === rama)
+  const ramasConTareas = RAMAS.filter((r) => todas.some((t) => t.rama === r))
   const [habitos, aplicarHabito] = useOptimistic(new Set(habitosServidor), (actual: Set<string>, clave: string) => {
     const nuevo = new Set(actual)
     nuevo.has(clave) ? nuevo.delete(clave) : nuevo.add(clave)
@@ -182,8 +185,26 @@ export function PlannerClient({
         </section>
       )}
 
-      {/* 5. Semanas */}
+      {/* 5. Filtro por rama + semanas */}
       <section aria-labelledby="semana" className="space-y-2">
+        <nav aria-label="Filtrar por rama" className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
+          {['Todas', ...ramasConTareas].map((r) => {
+            const activa = r === rama
+            return (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRama(r)}
+                aria-pressed={activa}
+                className={`shrink-0 inline-flex items-center justify-center rounded-full px-3.5 min-h-[40px] text-sm font-semibold ${foco} ${
+                  activa ? 'bg-[#C8FF00] text-[#0d2b0d] border border-[#2F4A00]/40' : 'bg-white border border-[#0d2b0d]/15 text-[#0d2b0d] hover:border-[#0d2b0d]/40'
+                }`}
+              >
+                {r}
+              </button>
+            )
+          })}
+        </nav>
         <nav aria-label="Semanas" className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
           {semanas.map((s) => {
             const activa = s.lunes === lunes

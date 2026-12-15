@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from 'react'
 import { Check, MoreHorizontal } from 'lucide-react'
-import { CATEGORIAS, ETIQUETA_CATEGORIA, ETIQUETA_SLOT, SLOTS } from '@/lib/deadlines/routine'
+import { ETIQUETA_PRIORIDAD, ETIQUETA_SLOT, PRIORIDADES, RAMAS, SLOTS } from '@/lib/deadlines/routine'
 import { formatEs } from '@/lib/deadlines/dates'
-import { Swatch, btnPeligro, btnPrimario, btnSecundario, campo, foco, type Resultado, type Tarea } from './ui'
+import { EtiquetaRama, PuntoPrioridad, btnPeligro, btnPrimario, btnSecundario, campo, foco, type Resultado, type Tarea } from './ui'
 import type { TareaInput } from '../actions'
 
 export interface AccionesTarea {
@@ -46,13 +46,20 @@ export function TaskItem({
 
         <div className="min-w-0 flex-1 pt-1.5">
           <p className={`text-sm leading-snug break-words ${tarea.done ? 'line-through text-[#0d2b0d]/45' : 'text-[#0d2b0d]'}`}>
-            <span className="inline-flex align-middle mr-1.5 -mt-0.5">
-              <Swatch categoria={tarea.category} />
-            </span>
+            {tarea.prioridad && (
+              <span className="inline-flex align-middle mr-1.5 -mt-0.5">
+                <PuntoPrioridad prioridad={tarea.prioridad} />
+              </span>
+            )}
             {mostrarFecha && <span className="tabular-nums font-semibold text-[#2F4A00] mr-1.5">{formatEs(tarea.due_date)}</span>}
             {tarea.title}
+            {tarea.rama && (
+              <span className="ml-1.5 align-middle">
+                <EtiquetaRama rama={tarea.rama} />
+              </span>
+            )}
           </p>
-          {tarea.notes && <p className="text-xs text-[#0d2b0d]/60 mt-0.5 break-words">{tarea.notes}</p>}
+          {tarea.notes && <Notas texto={tarea.notes} />}
           {error && (
             <p role="alert" className="text-xs text-red-700 mt-1">
               {error}
@@ -108,6 +115,27 @@ export function TaskItem({
   )
 }
 
+function Notas({ texto }: { texto: string }) {
+  const [abierto, setAbierto] = useState(false)
+  // Hay algo que expandir si el texto es largo o tiene varios saltos de línea.
+  const largo = texto.length > 110 || texto.split('\n').length > 2
+  return (
+    <div className="mt-0.5">
+      <p className={`text-xs text-[#0d2b0d]/60 break-words whitespace-pre-line ${abierto || !largo ? '' : 'line-clamp-2'}`}>{texto}</p>
+      {largo && (
+        <button
+          type="button"
+          onClick={() => setAbierto((a) => !a)}
+          aria-expanded={abierto}
+          className={`text-xs font-semibold text-[#2F4A00] underline underline-offset-2 min-h-[28px] ${foco}`}
+        >
+          {abierto ? 'Ver menos' : 'Ver más'}
+        </button>
+      )}
+    </div>
+  )
+}
+
 function EditarTarea({ tarea, acciones, onCerrar }: { tarea: Tarea; acciones: AccionesTarea; onCerrar: () => void }) {
   const [pendiente, start] = useTransition()
   const [error, setError] = useState('')
@@ -117,7 +145,8 @@ function EditarTarea({ tarea, acciones, onCerrar }: { tarea: Tarea; acciones: Ac
     const input: TareaInput = {
       due_date: String(fd.get('due_date') || ''),
       slot: String(fd.get('slot')) as TareaInput['slot'],
-      category: String(fd.get('category')) as TareaInput['category'],
+      rama: String(fd.get('rama') || ''),
+      prioridad: String(fd.get('prioridad') || ''),
       title: String(fd.get('title') || ''),
       notes: String(fd.get('notes') || ''),
     }
@@ -146,11 +175,21 @@ function EditarTarea({ tarea, acciones, onCerrar }: { tarea: Tarea; acciones: Ac
           ))}
         </select>
       </label>
-      <label className="col-span-2 text-xs font-semibold text-[#0d2b0d]">
-        Categoría
-        <select name="category" defaultValue={tarea.category} className={`${campo} mt-1`}>
-          {CATEGORIAS.map((c) => (
-            <option key={c} value={c}>{ETIQUETA_CATEGORIA[c]}</option>
+      <label className="text-xs font-semibold text-[#0d2b0d]">
+        Rama
+        <select name="rama" defaultValue={tarea.rama ?? ''} className={`${campo} mt-1`}>
+          <option value="">Sin rama</option>
+          {RAMAS.map((r) => (
+            <option key={r} value={r}>{r}</option>
+          ))}
+        </select>
+      </label>
+      <label className="text-xs font-semibold text-[#0d2b0d]">
+        Prioridad
+        <select name="prioridad" defaultValue={tarea.prioridad ?? ''} className={`${campo} mt-1`}>
+          <option value="">Sin prioridad</option>
+          {PRIORIDADES.map((p) => (
+            <option key={p} value={p}>{ETIQUETA_PRIORIDAD[p]}</option>
           ))}
         </select>
       </label>

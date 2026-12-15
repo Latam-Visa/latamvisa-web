@@ -29,7 +29,8 @@ export default async function DeadlinesPage({ searchParams }: { searchParams: { 
     supabaseAdmin.from('admin_weeks').select('week_number, start_date, focus').order('week_number'),
     supabaseAdmin
       .from('admin_deadlines')
-      .select('id, due_date, slot, category, title, notes, done')
+      .select('id, due_date, slot, category, title, notes, done, rama, prioridad')
+      .eq('category', 'latam')
       .order('due_date')
       .order('created_at'),
     supabaseAdmin.from('admin_habit_logs').select('log_date, habit').in('log_date', fechasHabitos),
