@@ -11,7 +11,11 @@ import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { AI_MODELS } from '@/lib/constants'
 import { datosNarrativa, mencionaIA, narrativaSchema, numerosInventados, type Narrativa } from './narrativa'
+import { extraerTextoPdf } from './pdf-texto'
+import { limpiarPdf } from './pdf-utils'
 import type { Plan } from './plan'
+
+export { limpiarPdf }
 
 const MODELO_EXTRACCION = AI_MODELS.extraction // 'claude-haiku-4-5' (3–4x más rápido para PDFs/pantallazos)
 const MODELO_NARRATIVA = AI_MODELS.generation // 'claude-sonnet-4-6'
@@ -82,66 +86,66 @@ export function normalizarExtraccion(raw: unknown): unknown {
 
   const cuentas = Array.isArray(obj.cuentas)
     ? obj.cuentas
-        .map((c) => {
-          if (!c || typeof c !== 'object') return null
-          const r = c as Record<string, unknown>
-          const nombre = limpiarTexto(r.nombre, 120)
-          const saldo = numeroFinito(r.saldo)
-          if (!nombre || saldo === null) return null
-          const disponible = r.disponible === null || r.disponible === undefined ? null : numeroFinito(r.disponible)
-          return { nombre, saldo, disponible, fecha: fechaOpcional(r.fecha) }
-        })
-        .filter((x): x is NonNullable<typeof x> => x !== null)
-        .slice(0, 20)
+      .map((c) => {
+        if (!c || typeof c !== 'object') return null
+        const r = c as Record<string, unknown>
+        const nombre = limpiarTexto(r.nombre, 120)
+        const saldo = numeroFinito(r.saldo)
+        if (!nombre || saldo === null) return null
+        const disponible = r.disponible === null || r.disponible === undefined ? null : numeroFinito(r.disponible)
+        return { nombre, saldo, disponible, fecha: fechaOpcional(r.fecha) }
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+      .slice(0, 20)
     : []
 
   const cuotas = Array.isArray(obj.cuotas)
     ? obj.cuotas
-        .map((q) => {
-          if (!q || typeof q !== 'object') return null
-          const r = q as Record<string, unknown>
-          const acreedor = limpiarTexto(r.acreedor, 120)
-          const f = fechaOpcional(r.fecha)
-          const m = numeroFinito(r.monto)
-          if (!acreedor || !f || m === null) return null
-          const positivo = Math.abs(m)
-          if (!(positivo > 0)) return null
-          return { acreedor, fecha: f, monto: positivo }
-        })
-        .filter((x): x is NonNullable<typeof x> => x !== null)
-        .slice(0, 60)
+      .map((q) => {
+        if (!q || typeof q !== 'object') return null
+        const r = q as Record<string, unknown>
+        const acreedor = limpiarTexto(r.acreedor, 120)
+        const f = fechaOpcional(r.fecha)
+        const m = numeroFinito(r.monto)
+        if (!acreedor || !f || m === null) return null
+        const positivo = Math.abs(m)
+        if (!(positivo > 0)) return null
+        return { acreedor, fecha: f, monto: positivo }
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+      .slice(0, 60)
     : []
 
   const cargos_recurrentes = Array.isArray(obj.cargos_recurrentes)
     ? obj.cargos_recurrentes
-        .map((g) => {
-          if (!g || typeof g !== 'object') return null
-          const r = g as Record<string, unknown>
-          const comercio = limpiarTexto(r.comercio, 120)
-          const m = numeroFinito(r.monto)
-          const frecRaw = typeof r.frecuencia === 'string' ? r.frecuencia.trim().toLowerCase() : ''
-          const frecuencia = FRECUENCIAS_VALIDAS.has(frecRaw) ? frecRaw : 'mensual'
-          if (!comercio || m === null) return null
-          const positivo = Math.abs(m)
-          if (!(positivo > 0)) return null
-          return { comercio, monto: positivo, frecuencia }
-        })
-        .filter((x): x is NonNullable<typeof x> => x !== null)
-        .slice(0, 40)
+      .map((g) => {
+        if (!g || typeof g !== 'object') return null
+        const r = g as Record<string, unknown>
+        const comercio = limpiarTexto(r.comercio, 120)
+        const m = numeroFinito(r.monto)
+        const frecRaw = typeof r.frecuencia === 'string' ? r.frecuencia.trim().toLowerCase() : ''
+        const frecuencia = FRECUENCIAS_VALIDAS.has(frecRaw) ? frecRaw : 'mensual'
+        if (!comercio || m === null) return null
+        const positivo = Math.abs(m)
+        if (!(positivo > 0)) return null
+        return { comercio, monto: positivo, frecuencia }
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+      .slice(0, 40)
     : []
 
   const resumen_categorias = Array.isArray(obj.resumen_categorias)
     ? obj.resumen_categorias
-        .map((c) => {
-          if (!c || typeof c !== 'object') return null
-          const r = c as Record<string, unknown>
-          const categoria = limpiarTexto(r.categoria, 60)
-          const total = numeroFinito(r.total)
-          if (!categoria || total === null) return null
-          return { categoria, total: Math.abs(total) }
-        })
-        .filter((x): x is NonNullable<typeof x> => x !== null)
-        .slice(0, 30)
+      .map((c) => {
+        if (!c || typeof c !== 'object') return null
+        const r = c as Record<string, unknown>
+        const categoria = limpiarTexto(r.categoria, 60)
+        const total = numeroFinito(r.total)
+        if (!categoria || total === null) return null
+        return { categoria, total: Math.abs(total) }
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+      .slice(0, 30)
     : []
 
   let periodo: { desde: string; hasta: string } | null = null
@@ -229,12 +233,6 @@ const PROMPT_EXTRACCION =
   'aparece, deja la lista vacía o null; los ingresos (sueldo, depósitos) nunca son cargos ni gastos; ' +
   'en extractos largos, agrupa el gasto por categoría en máximo 15 categorías principales. ' + RESTRICCION
 
-// Algunos PDFs traen un BOM o bytes basura antes de "%PDF" y la API responde 400.
-export function limpiarPdf(buf: Buffer): Buffer {
-  const i = buf.subarray(0, 4096).indexOf('%PDF')
-  return i > 0 ? buf.subarray(i) : buf
-}
-
 export type MotivoErrorExtraccion = 'formato' | 'muy_grande' | 'timeout' | 'invalido' | 'error'
 export type ResultadoExtraccion =
   | { ok: true; datos: Extraccion }
@@ -254,11 +252,33 @@ function clasificarErrorApi(err: unknown): MotivoErrorExtraccion {
 }
 
 export async function extraerArchivo(contenido: Buffer, mime: string): Promise<ResultadoExtraccion> {
-  let bloque: Anthropic.ContentBlockParam
+  let bloques: Anthropic.ContentBlockParam[]
   if (mime === 'application/pdf') {
-    bloque = { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: limpiarPdf(contenido).toString('base64') } }
+    // Primero intentamos leer el texto del PDF localmente: es ~10x más rápido y soporta
+    // extractos bancarios de 100+ páginas sin chocar con el límite de páginas de la API.
+    const textoPdf = await extraerTextoPdf(contenido)
+    if (textoPdf) {
+      const notaRecorte = textoPdf.recortado
+        ? `Nota: este extracto tiene ${textoPdf.totalPaginas} páginas; se incluyen las primeras y últimas páginas para capturar saldos actuales, cuotas y cargos recurrentes recientes. Prioriza los saldos y movimientos más recientes.`
+        : `Extracto bancario de ${textoPdf.totalPaginas} página(s).`
+      bloques = [
+        {
+          type: 'text',
+          text: `${PROMPT_EXTRACCION}\n\n${notaRecorte}\n\nContenido del documento:\n${textoPdf.texto}`,
+        },
+      ]
+    } else {
+      // Fallback para PDFs escaneados (imágenes sin capa de texto).
+      bloques = [
+        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: limpiarPdf(contenido).toString('base64') } },
+        { type: 'text', text: PROMPT_EXTRACCION },
+      ]
+    }
   } else if (mime === 'image/png' || mime === 'image/jpeg') {
-    bloque = { type: 'image', source: { type: 'base64', media_type: mime, data: contenido.toString('base64') } }
+    bloques = [
+      { type: 'image', source: { type: 'base64', media_type: mime, data: contenido.toString('base64') } },
+      { type: 'text', text: PROMPT_EXTRACCION },
+    ]
   } else {
     return { ok: false, motivo: 'formato' } // HEIC que no se convirtió en el navegador
   }
@@ -280,7 +300,7 @@ export async function extraerArchivo(contenido: Buffer, mime: string): Promise<R
         temperature: 0,
         tools: [HERRAMIENTA_EXTRACCION],
         tool_choice: { type: 'tool', name: HERRAMIENTA_EXTRACCION.name },
-        messages: [{ role: 'user', content: [bloque, { type: 'text', text: PROMPT_EXTRACCION }] }],
+        messages: [{ role: 'user', content: bloques }],
       })
       const uso = msg.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use')
       const parsed = extraccionSchema.safeParse(normalizarExtraccion(uso?.input))

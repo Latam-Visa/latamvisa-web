@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ClipboardList, Lightbulb, Languages, Receipt, CalendarClock, CalendarCheck2, GraduationCap, CalendarRange, Handshake, ArrowRight, type LucideIcon } from 'lucide-react'
+import { ClipboardList, Lightbulb, Languages, Receipt, CalendarClock, CalendarCheck2, GraduationCap, CalendarRange, Handshake, MessagesSquare, ArrowRight, type LucideIcon } from 'lucide-react'
 
 const Antigravity = dynamic(() => import('@/components/Antigravity'), { ssr: false })
 
@@ -30,6 +30,7 @@ interface AdminHomeHubProps {
   cotizacionesEstudioCount: number
   staffingGapsCount: number
   reagendamientosCount: number
+  clientesWhatsappCount: number
   // Resumen de Deadlines: solo llega si el dueño desbloqueó (cookie firmada válida).
   deadlines?: { atrasadas: number; proximoHito: string | null } | null
 }
@@ -44,7 +45,7 @@ interface HubCardData {
   countLabel?: string
 }
 
-export function AdminHomeHub({ solicitudesCount, ideasPendingCount, traduccionesCount, cotizacionesPendientesCount, cotizacionesEstudioCount, staffingGapsCount, reagendamientosCount, deadlines }: AdminHomeHubProps) {
+export function AdminHomeHub({ solicitudesCount, ideasPendingCount, traduccionesCount, cotizacionesPendientesCount, cotizacionesEstudioCount, staffingGapsCount, reagendamientosCount, clientesWhatsappCount, deadlines }: AdminHomeHubProps) {
   const cards: HubCardData[] = [
     {
       href: '/admin/solicitudes',
@@ -53,6 +54,14 @@ export function AdminHomeHub({ solicitudesCount, ideasPendingCount, traducciones
       subtitle: 'Revisa y gestiona las solicitudes de visa',
       count: solicitudesCount,
       countLabel: solicitudesCount === 1 ? 'solicitud' : 'solicitudes',
+    },
+    {
+      href: '/admin/clientes-whatsapp',
+      icon: MessagesSquare,
+      title: 'Clientes WhatsApp',
+      subtitle: 'Clientes y prospectos de WhatsApp: en qué va cada uno y propuesta lista para enviar',
+      count: clientesWhatsappCount,
+      countLabel: 'por contactar',
     },
     {
       href: '/admin/reagendamientos',

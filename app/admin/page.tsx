@@ -6,7 +6,7 @@ import { formatEs, todayBrisbane } from '@/lib/deadlines/dates'
 export const dynamic = 'force-dynamic'
 
 export default async function AdminHomePage() {
-  const [usaRes, canRes, japonRes, ukRes, schengenRes, ausRes, pendingIdeasRes, traduccionesRes, cotizacionesRes, cotizacionesEstudioRes, staffingGapsRes, reagendamientosRes] = await Promise.all([
+  const [usaRes, canRes, japonRes, ukRes, schengenRes, ausRes, pendingIdeasRes, traduccionesRes, cotizacionesRes, cotizacionesEstudioRes, staffingGapsRes, reagendamientosRes, clientesWhatsappRes] = await Promise.all([
     supabaseAdmin.from('visa_applications_usa').select('id', { count: 'exact', head: true }),
     supabaseAdmin.from('visa_applications_canada').select('id', { count: 'exact', head: true }),
     supabaseAdmin.from('visa_applications_japon').select('id', { count: 'exact', head: true }),
@@ -37,6 +37,12 @@ export default async function AdminHomePage() {
       .from('reagendamientos')
       .select('id', { count: 'exact', head: true })
       .in('estado', ['pagado', 'en_busqueda']),
+    // Clientes WhatsApp: los que todavía no han recibido la propuesta.
+    supabaseAdmin
+      .from('clientes_whatsapp')
+      .select('id', { count: 'exact', head: true })
+      .is('contactado_at', null)
+      .neq('resultado', 'Cerrado / no avanzó'),
   ])
 
   // Tarjeta de Deadlines: solo con la cookie de desbloqueo del dueño.
@@ -84,6 +90,7 @@ export default async function AdminHomePage() {
           cotizacionesEstudioCount={cotizacionesEstudioRes.count || 0}
           staffingGapsCount={staffingGapsRes.count || 0}
           reagendamientosCount={reagendamientosRes.count || 0}
+          clientesWhatsappCount={clientesWhatsappRes.count || 0}
           deadlines={deadlines}
         />
       </div>

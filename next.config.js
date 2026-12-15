@@ -53,6 +53,7 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   experimental: {
+    serverComponentsExternalPackages: ['unpdf'],
     serverActions: {
       bodySizeLimit: '10mb',
     },
@@ -72,6 +73,9 @@ const nextConfig = {
       '/aplicar/turismo-schengen': REACT_PDF,
       // La narrativa de Finanzas lee los principios del disco.
       '/finanzas/plan': ['./lib/finanzas/principios.md'],
+      // Extracción local de texto en PDFs bancarios largos.
+      '/finanzas/subir/extraer': ['./node_modules/unpdf/**/*'],
+      '/finanzas/subir': ['./node_modules/unpdf/**/*'],
       // Los términos de reagendamiento se leen del disco tal cual.
       '/reagendamiento-usa/terminos': ['./content/terminos-reagendamiento.md'],
     },

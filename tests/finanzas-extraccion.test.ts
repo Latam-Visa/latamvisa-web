@@ -15,6 +15,7 @@ vi.mock('@anthropic-ai/sdk', () => {
 })
 
 import { extraerArchivo, extraccionSchema, limpiarPdf, normalizarExtraccion } from '@/lib/finanzas/claude'
+import { compactarPaginasTexto } from '@/lib/finanzas/pdf-texto'
 
 describe('Extracción de documentos en Finanzas', () => {
   const originalKey = process.env.ANTHROPIC_API_KEY
@@ -104,5 +105,32 @@ describe('Extracción de documentos en Finanzas', () => {
     createMessageMock.mockRejectedValueOnce(pdfBigErr)
     const rBig = await extraerArchivo(Buffer.from('%PDF-1.4\n'), 'application/pdf')
     expect(rBig).toEqual({ ok: false, motivo: 'muy_grande' })
+  })
+
+  it('compacta extractos PDF largos de 150+ páginas conservando inicio y final sin perder saldos', () => {
+    // PDF escaneado sin texto -> null para activar fallback visual
+    expect(compactarPaginasTexto(['   ', 'página 1'])).toBeNull()
+
+    // Extracto normal de 2 páginas -> completo sin recorte
+    const p1 = 'CommBank Smart Access Saldo $2,450.00 '.repeat(6)
+    const p2 = '10/12/2026 Woolworths -85.40 Netflix -16.99 '.repeat(6)
+    const corto = compactarPaginasTexto([p1, p2], 10_000)
+    expect(corto).not.toBeNull()
+    expect(corto?.recortado).toBe(false)
+    expect(corto?.totalPaginas).toBe(2)
+
+    // Extracto largo de 150 páginas -> conserva encabezado inicial y movimientos finales
+    const paginasLargas = Array.from({ length: 150 }, (_, i) => {
+      if (i === 0) return 'ENCABEZADO_INICIO CommBank 2024-12-10 ' + 'x'.repeat(800)
+      if (i === 149) return 'SALDO_FINAL_2026_12_10 AUD 3210.00 ' + 'z'.repeat(800)
+      return `MOV_INTERMEDIO_${i} ` + 'm'.repeat(800)
+    })
+    const largo = compactarPaginasTexto(paginasLargas, 10_000)
+    expect(largo).not.toBeNull()
+    expect(largo?.recortado).toBe(true)
+    expect(largo?.totalPaginas).toBe(150)
+    expect(largo?.paginasOmitidas).toBeGreaterThan(100)
+    expect(largo?.texto).toContain('ENCABEZADO_INICIO')
+    expect(largo?.texto).toContain('SALDO_FINAL_2026_12_10')
   })
 })
