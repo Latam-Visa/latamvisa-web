@@ -32,6 +32,13 @@ export async function middleware(request: NextRequest) {
     return (await refrescarSesion(request)).response
   }
 
+  // Portal de estudiantes (/portal): refresca sesión; el panel exige estar dentro.
+  if (path === '/portal' || path.startsWith('/portal/')) {
+    const { response, user } = await refrescarSesion(request)
+    if (!user && path === '/portal') return NextResponse.redirect(new URL('/portal/login', request.url))
+    return response
+  }
+
   if (esPortal(path)) {
     const { response, user } = await refrescarSesion(request)
     if (!user && (path === '/mi-cuenta' || path.startsWith('/mi-cuenta/'))) {
@@ -58,6 +65,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     '/admin/:path*', '/api/finanzas/:path*', '/api/admin/:path*', '/finanzas', '/finanzas/:path*',
-    '/mi-cuenta', '/mi-cuenta/:path*', '/activar/:path*', '/entrar', '/entrar/:path*', '/registro', '/auth/:path*',
+    '/portal', '/portal/:path*', '/mi-cuenta', '/mi-cuenta/:path*', '/activar/:path*', '/entrar', '/entrar/:path*', '/registro', '/auth/:path*',
   ],
 }

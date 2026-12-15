@@ -73,3 +73,21 @@ export function construirCorreoRecuperar(datos: { link: string }) {
     }),
   }
 }
+
+// Invitación al portal de visa de estudiante (la manda el admin desde la cotización).
+export function construirCorreoInvitacionEstudio(datos: { nombre: string | null | undefined; link: string }) {
+  const nombre = primerNombre(datos.nombre)
+  return {
+    asunto: 'Crea tu perfil en LATAM VISA y ve subiendo tus documentos',
+    html: plantilla({
+      saludo: nombre ? `Hola, ${escaparHtml(nombre)}` : 'Hola',
+      parrafos: [
+        'Ya tienes tu espacio en LATAM VISA. Desde ahí ves tu curso, tu plan de pagos y en qué etapa va tu proceso de visa de estudiante, todo explicado paso a paso.',
+        'Crea tu perfil con el botón de abajo (te toma un minuto) y ve subiendo los documentos de la lista para ir adelantando. Cada uno trae una explicación corta de qué es y para qué sirve.',
+      ],
+      boton: 'Crear mi perfil',
+      link: datos.link,
+      nota: 'El link dura 14 días. Si vence o tienes dudas, escríbenos por WhatsApp al +61 426 779 734.',
+    }),
+  }
+}
