@@ -20,7 +20,7 @@ export interface PagoAdmin {
 }
 export interface ArchivoAdmin { id: string; nombre: string; tamano_bytes: number | null; subido_por: string; url: string | null }
 export interface DocAdmin {
-  id: string; nombre: string; descripcion: string | null; origen: 'cliente' | 'latam'; obligatorio: boolean
+  id: string; nombre: string; descripcion: string | null; grupo: string | null; prepara_latam: boolean; obligatorio: boolean
   estado: EstadoDocumento; nota_admin: string | null; archivos: ArchivoAdmin[]
 }
 
@@ -87,6 +87,12 @@ export function PortalAdmin({ cotizacionId, nombre, email, tieneCliente, invitac
 
   const vencida = inv ? new Date(inv.expira).getTime() < Date.now() : false
   const idxEstado = ETAPAS.findIndex((e) => e.id === estadoProceso)
+  const gruposDocs: { nombre: string; docs: DocAdmin[] }[] = []
+  for (const d of documentos) {
+    const nombreGrupo = d.prepara_latam ? 'Los prepara LATAM VISA' : d.grupo || 'Otros documentos'
+    const g = gruposDocs.find((x) => x.nombre === nombreGrupo)
+    if (g) g.docs.push(d); else gruposDocs.push({ nombre: nombreGrupo, docs: [d] })
+  }
 
   return (
     <div className="space-y-5">
@@ -189,10 +195,19 @@ export function PortalAdmin({ cotizacionId, nombre, email, tieneCliente, invitac
               Aplicar plantilla Visa 500
             </button>
           }>
-            <ul className="space-y-3">
-              {documentos.map((d) => <FilaDocumento key={d.id} d={d} cotizacionId={cotizacionId} ocupado={pendiente} ejecutar={ejecutar} />)}
-            </ul>
-            <NuevoDocumento cotizacionId={cotizacionId} ocupado={pendiente} ejecutar={ejecutar} />
+            <div className="space-y-5">
+              {gruposDocs.map((g) => (
+                <div key={g.nombre} className="space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wide text-[#6B6B6B]">
+                    {g.nombre} · {g.docs.filter((d) => d.estado === 'subido' || d.estado === 'revisado').length}/{g.docs.length}
+                  </h4>
+                  <ul className="space-y-3">
+                    {g.docs.map((d) => <FilaDocumento key={d.id} d={d} cotizacionId={cotizacionId} ocupado={pendiente} ejecutar={ejecutar} />)}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <NuevoDocumento cotizacionId={cotizacionId} ocupado={pendiente} ejecutar={ejecutar} grupos={gruposDocs.filter((g) => g.nombre !== 'Los prepara LATAM VISA').map((g) => g.nombre)} />
           </Caja>
         </>
       )}
@@ -209,10 +224,10 @@ function FilaDocumento({ d, cotizacionId, ocupado, ejecutar }: { d: DocAdmin; co
     <li className="space-y-2 rounded-xl border border-[#E5E5E5] p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#6B6B6B]">{d.origen === 'latam' ? 'Lo prepara LATAM VISA' : d.obligatorio ? 'Obligatorio' : 'Si aplica'}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#6B6B6B]">{d.prepara_latam ? 'Lo prepara LATAM VISA' : d.obligatorio ? 'Obligatorio' : 'Si aplica'}</p>
           <p className="text-sm font-semibold text-[#0A0A0A] break-words">{d.nombre}</p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${BADGE[d.estado]}`}>{d.origen === 'latam' && d.estado === 'revisado' ? 'Listo' : ETIQUETA[d.estado]}</span>
+        <span className={`rounded-full px-3 py-1 text-xs font-bold ${BADGE[d.estado]}`}>{d.prepara_latam && d.estado === 'revisado' ? 'Listo' : ETIQUETA[d.estado]}</span>
       </div>
 
       {d.archivos.length > 0 && (
@@ -230,7 +245,7 @@ function FilaDocumento({ d, cotizacionId, ocupado, ejecutar }: { d: DocAdmin; co
         </ul>
       )}
 
-      {d.origen === 'cliente' && d.estado !== 'pendiente' && (
+      {!d.prepara_latam && d.estado !== 'pendiente' && (
         <div className="space-y-2">
           {rechazando && (
             <div className="space-y-2">
@@ -253,7 +268,7 @@ function FilaDocumento({ d, cotizacionId, ocupado, ejecutar }: { d: DocAdmin; co
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <SubirAdmin docId={d.id} etiqueta={d.origen === 'latam' ? 'Subir el documento listo' : 'Subir archivo por el cliente'} />
+        <SubirAdmin docId={d.id} etiqueta={d.prepara_latam ? 'Subir el documento listo' : 'Subir archivo por el cliente'} />
         <button type="button" disabled={ocupado} className="ml-auto text-xs font-semibold text-[#6B6B6B] underline hover:text-red-700"
           onClick={() => { if (window.confirm(`¿Quitar "${d.nombre}" de la lista de este cliente? Se borran sus archivos.`)) ejecutar(() => quitarDocumento(cotizacionId, d.id)) }}>
           Quitar de la lista
@@ -298,11 +313,12 @@ function SubirAdmin({ docId, etiqueta }: { docId: string; etiqueta: string }) {
   )
 }
 
-function NuevoDocumento({ cotizacionId, ocupado, ejecutar }: { cotizacionId: string; ocupado: boolean; ejecutar: Ejecutar }) {
+function NuevoDocumento({ cotizacionId, ocupado, ejecutar, grupos }: { cotizacionId: string; ocupado: boolean; ejecutar: Ejecutar; grupos: string[] }) {
   const [abierto, setAbierto] = useState(false)
   const [nombre, setNombre] = useState('')
   const [descripcion, setDescripcion] = useState('')
-  const [origen, setOrigen] = useState<'cliente' | 'latam'>('cliente')
+  const [preparaLatam, setPreparaLatam] = useState(false)
+  const [grupo, setGrupo] = useState('')
   const [obligatorio, setObligatorio] = useState(true)
   if (!abierto) return <button type="button" className={`${boton} mt-3`} onClick={() => setAbierto(true)}><Plus className="h-4 w-4" /> Agregar documento</button>
   return (
@@ -310,13 +326,22 @@ function NuevoDocumento({ cotizacionId, ocupado, ejecutar }: { cotizacionId: str
       <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre del documento" className={campo} />
       <textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} rows={2} placeholder="Qué es y para qué sirve (lo ve el cliente)" className={campo} />
       <div className="flex flex-wrap items-center gap-4 text-sm">
-        <label className="inline-flex items-center gap-2"><input type="radio" checked={origen === 'cliente'} onChange={() => setOrigen('cliente')} /> Lo sube el cliente</label>
-        <label className="inline-flex items-center gap-2"><input type="radio" checked={origen === 'latam'} onChange={() => setOrigen('latam')} /> Lo prepara LATAM VISA</label>
-        {origen === 'cliente' && <label className="inline-flex items-center gap-2"><input type="checkbox" checked={obligatorio} onChange={(e) => setObligatorio(e.target.checked)} /> Obligatorio</label>}
+        <label className="inline-flex items-center gap-2"><input type="radio" checked={!preparaLatam} onChange={() => setPreparaLatam(false)} /> Lo sube el cliente</label>
+        <label className="inline-flex items-center gap-2"><input type="radio" checked={preparaLatam} onChange={() => setPreparaLatam(true)} /> Lo prepara LATAM VISA</label>
+        {!preparaLatam && <label className="inline-flex items-center gap-2"><input type="checkbox" checked={obligatorio} onChange={(e) => setObligatorio(e.target.checked)} /> Obligatorio</label>}
+      </div>
+      {!preparaLatam && (
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-[#525252]" htmlFor="grupo-doc">Grupo</label>
+          <input id="grupo-doc" list="grupos-docs" value={grupo} onChange={(e) => setGrupo(e.target.value)} placeholder="Elige uno o escribe uno nuevo" className={campo} />
+          <datalist id="grupos-docs">{grupos.map((g) => <option key={g} value={g} />)}</datalist>
+        </div>
+      )}
+      <div className="hidden">
       </div>
       <div className="flex gap-2">
         <button type="button" className={botonPrimario} disabled={ocupado || !nombre.trim()}
-          onClick={() => { ejecutar(() => agregarDocumento(cotizacionId, { nombre, descripcion, origen, obligatorio }), 'Documento agregado.'); setNombre(''); setDescripcion(''); setAbierto(false) }}>Agregar</button>
+          onClick={() => { ejecutar(() => agregarDocumento(cotizacionId, { nombre, descripcion, grupo, prepara_latam: preparaLatam, obligatorio }), 'Documento agregado.'); setNombre(''); setDescripcion(''); setAbierto(false) }}>Agregar</button>
         <button type="button" className={boton} onClick={() => setAbierto(false)}>Cancelar</button>
       </div>
     </div>

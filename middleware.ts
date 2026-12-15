@@ -32,6 +32,9 @@ export async function middleware(request: NextRequest) {
     return (await refrescarSesion(request)).response
   }
 
+  // Link corto de invitación (/i/ABC234): hace falta la sesión al día para saludar y ligar.
+  if (path.startsWith('/i/')) return (await refrescarSesion(request)).response
+
   // Portal de estudiantes (/portal): refresca sesión; el panel exige estar dentro.
   if (path === '/portal' || path.startsWith('/portal/')) {
     const { response, user } = await refrescarSesion(request)
@@ -65,6 +68,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     '/admin/:path*', '/api/finanzas/:path*', '/api/admin/:path*', '/finanzas', '/finanzas/:path*',
-    '/portal', '/portal/:path*', '/mi-cuenta', '/mi-cuenta/:path*', '/activar/:path*', '/entrar', '/entrar/:path*', '/registro', '/auth/:path*',
+    '/i/:path*', '/portal', '/portal/:path*', '/mi-cuenta', '/mi-cuenta/:path*', '/activar/:path*', '/entrar', '/entrar/:path*', '/registro', '/auth/:path*',
   ],
 }

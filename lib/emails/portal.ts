@@ -87,7 +87,7 @@ export function construirCorreoInvitacionEstudio(datos: { nombre: string | null 
       ],
       boton: 'Crear mi perfil',
       link: datos.link,
-      nota: 'El link dura 14 días. Si vence o tienes dudas, escríbenos por WhatsApp al +61 426 779 734.',
+      nota: 'El link dura 30 días. Si vence o tienes dudas, escríbenos por WhatsApp al +61 426 779 734.',
     }),
   }
 }

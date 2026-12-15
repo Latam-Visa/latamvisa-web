@@ -12,7 +12,8 @@ import {
   BUCKET_DOCS,
   MAX_ARCHIVOS_POR_DOC,
   errorDeArchivo,
-  esTokenInvitacion,
+  esCodigoInvitacion,
+  normalizarCodigo,
   esUuid,
   nombreSeguro,
   type MetaArchivo,
@@ -20,7 +21,9 @@ import {
 import {
   avisarAdmin,
   clienteDeSesion,
-  clientePorToken,
+  ipBloqueada,
+  ipDelVisitante,
+  clientePorCodigoSinContar,
   documentoDelCliente,
   existeEnBucket,
   pagoDelCliente,
@@ -42,16 +45,17 @@ function registrar(etapa: string, err: { code?: string | null; status?: number |
 /* Crear cuenta desde el link de invitación. El link es personal y secreto (lo
    mandamos nosotros directo al estudiante), así que probarlo equivale a probar
    el correo: la cuenta se crea confirmada y entra de una. */
-export async function crearCuentaPortal(token: string, _prev: Estado, fd: FormData): Promise<Estado> {
-  if (!esTokenInvitacion(token)) redirect('/portal/activar')
+export async function crearCuentaPortal(codigoCrudo: string, _prev: Estado, fd: FormData): Promise<Estado> {
+  const codigo = normalizarCodigo(codigoCrudo)
+  if (!esCodigoInvitacion(codigo) || (await ipBloqueada(ipDelVisitante()))) redirect(`/i/${codigo || 'invalido'}`)
   const email = leer(fd, 'email').toLowerCase()
   const password = String(fd.get('password') || '')
   if (!correoValido(email)) return { ok: false, mensaje: 'Escribe un correo válido.' }
   if (password.length < 8) return { ok: false, mensaje: 'La contraseña necesita al menos 8 caracteres.' }
 
-  const cliente = await clientePorToken(token)
-  if (!cliente || cliente.user_id || cliente.activado_at) redirect(`/portal/activar?token=${token}`)
-  if (new Date(cliente.invite_expira_at).getTime() < Date.now()) redirect(`/portal/activar?token=${token}`)
+  const cliente = await clientePorCodigoSinContar(codigo)
+  if (!cliente || cliente.user_id || cliente.activado_at) redirect(`/i/${codigo}`)
+  if (new Date(cliente.invite_expira_at).getTime() < Date.now()) redirect(`/i/${codigo}`)
 
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
     email, password, email_confirm: true, user_metadata: { full_name: cliente.nombre },
@@ -65,13 +69,14 @@ export async function crearCuentaPortal(token: string, _prev: Estado, fd: FormDa
     registrar('entrar tras crear', errorEntrar)
     return { ok: false, mensaje: 'Tu cuenta quedó creada. Elige "Ya tengo cuenta" y entra con tu correo y contraseña.' }
   }
-  const r = await vincularCuenta(token, data.user.id, email)
+  const r = await vincularCuenta(codigo, data.user.id, email)
   if (r === 'ok' || r === 'ya_tuya') redirect('/portal')
-  redirect(`/portal/activar?token=${token}`)
+  redirect(`/i/${codigo}`)
 }
 
-export async function entrarYActivarPortal(token: string, _prev: Estado, fd: FormData): Promise<Estado> {
-  if (!esTokenInvitacion(token)) redirect('/portal/activar')
+export async function entrarYActivarPortal(codigoCrudo: string, _prev: Estado, fd: FormData): Promise<Estado> {
+  const codigo = normalizarCodigo(codigoCrudo)
+  if (!esCodigoInvitacion(codigo) || (await ipBloqueada(ipDelVisitante()))) redirect(`/i/${codigo || 'invalido'}`)
   const email = leer(fd, 'email').toLowerCase()
   const password = String(fd.get('password') || '')
   if (!correoValido(email) || !password) return { ok: false, mensaje: 'Escribe tu correo y tu contraseña.' }
@@ -80,12 +85,12 @@ export async function entrarYActivarPortal(token: string, _prev: Estado, fd: For
     if (error?.code !== 'invalid_credentials') registrar('entrar (activar)', error)
     return { ok: false, mensaje: mensajeErrorAuth(error) }
   }
-  const r = await vincularCuenta(token, data.user.id, email)
+  const r = await vincularCuenta(codigo, data.user.id, email)
   if (r === 'ok' || r === 'ya_tuya') redirect('/portal')
   if (r === 'cuenta_ocupada') {
     return { ok: false, mensaje: 'Esa cuenta ya está ligada a otro proceso. Usa otro correo para crear tu perfil o escríbenos.' }
   }
-  redirect(`/portal/activar?token=${token}`)
+  redirect(`/i/${codigo}`)
 }
 
 export async function entrarPortal(_prev: Estado, fd: FormData): Promise<Estado> {
@@ -156,7 +161,7 @@ async function contexto(destino: Destino) {
   if (!sesion || !esUuid(destino.id)) return null
   if (destino.tipo === 'documento') {
     const doc = await documentoDelCliente(destino.id, sesion.cliente.id)
-    if (!doc || doc.origen !== 'cliente') return null
+    if (!doc || doc.prepara_latam) return null
     return { sesion, destino, doc, pago: null }
   }
   const pago = await pagoDelCliente(destino.id, sesion.cliente.id)

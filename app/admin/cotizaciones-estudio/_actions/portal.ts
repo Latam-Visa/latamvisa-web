@@ -4,10 +4,9 @@ import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { resend } from '@/lib/resend'
-import { SITIO } from '@/lib/portal/supabase'
 import { construirCorreoInvitacionEstudio } from '@/lib/emails/portal'
 import {
-  BUCKET_DOCS, asuntoCorreoInvitacion, errorDeArchivo, esEstadoProceso, esUuid, mensajeCorreoInvitacion,
+  BUCKET_DOCS, DIAS_INVITACION, asuntoCorreoInvitacion, enlaceCorto, errorDeArchivo, esEstadoProceso, esUuid, mensajeCorreoInvitacion,
   mensajeWhatsAppInvitacion, nombreSeguro, type MetaArchivo,
 } from '@/lib/portal-estudio'
 import { existeEnBucket } from '@/lib/portal-estudio/servidor'
@@ -24,7 +23,6 @@ type R<T = object> = ({ ok: true } & T) | { ok: false; error: string }
 
 const DE = 'LATAM VISA <noreply@latamvisatravel.com>'
 const revalidar = (id: string) => revalidatePath(`/admin/cotizaciones-estudio/${id}`)
-const enlaceInvitacion = (token: string) => `${SITIO}/portal/activar?token=${token}`
 
 export interface Invitacion {
   link: string
@@ -35,8 +33,8 @@ export interface Invitacion {
   correoTexto: string
 }
 
-function armarInvitacion(c: { nombre: string; invite_token: string; invite_expira_at: string; activado_at: string | null }): Invitacion {
-  const link = enlaceInvitacion(c.invite_token)
+function armarInvitacion(c: { nombre: string; codigo_invitacion: string; invite_expira_at: string; activado_at: string | null }): Invitacion {
+  const link = enlaceCorto(c.codigo_invitacion)
   return {
     link, expira: c.invite_expira_at, activado: Boolean(c.activado_at),
     whatsapp: mensajeWhatsAppInvitacion(c.nombre, link),
@@ -48,7 +46,7 @@ function armarInvitacion(c: { nombre: string; invite_token: string; invite_expir
 /** Link y mensajes de un cliente ya invitado (para mostrarlos al abrir la cotización). */
 export async function invitacionDe(clienteId: string): Promise<Invitacion | null> {
   const { data } = await supabaseAdmin
-    .from('clientes_portal').select('nombre, invite_token, invite_expira_at, activado_at').eq('id', clienteId).maybeSingle()
+    .from('clientes_portal').select('nombre, codigo_invitacion, invite_expira_at, activado_at').eq('id', clienteId).maybeSingle()
   return data ? armarInvitacion(data) : null
 }
 
@@ -93,9 +91,10 @@ export async function regenerarInvitacion(cotizacionId: string): Promise<R<{ inv
   if (!esAdmin()) return NO_AUTORIZADO
   const { data: q } = await supabaseAdmin.from('cotizaciones_estudio').select('cliente_id').eq('id', cotizacionId).maybeSingle()
   if (!q?.cliente_id) return { ok: false, error: 'Esta cotización todavía no tiene cliente. Usa "Invitar al portal".' }
-  const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '')
-  const expira = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString()
-  const { error } = await supabaseAdmin.from('clientes_portal').update({ invite_token: token, invite_expira_at: expira }).eq('id', q.cliente_id)
+  const { data: codigo, error: errorCodigo } = await supabaseAdmin.rpc('generar_codigo_invitacion')
+  if (errorCodigo || !codigo) return { ok: false, error: 'No pudimos generar un código nuevo.' }
+  const expira = new Date(Date.now() + DIAS_INVITACION * 24 * 3600 * 1000).toISOString()
+  const { error } = await supabaseAdmin.from('clientes_portal').update({ codigo_invitacion: codigo, invite_expira_at: expira }).eq('id', q.cliente_id)
   if (error) return { ok: false, error: 'No pudimos regenerar el link.' }
   const inv = await invitacionDe(q.cliente_id)
   revalidar(cotizacionId)
@@ -108,10 +107,10 @@ export async function enviarInvitacionPorCorreo(cotizacionId: string, correo: st
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Escribe un correo válido.' }
   const { data: q } = await supabaseAdmin.from('cotizaciones_estudio').select('cliente_id').eq('id', cotizacionId).maybeSingle()
   if (!q?.cliente_id) return { ok: false, error: 'Primero usa "Invitar al portal".' }
-  const { data: c } = await supabaseAdmin.from('clientes_portal').select('nombre, invite_token, activado_at').eq('id', q.cliente_id).maybeSingle()
+  const { data: c } = await supabaseAdmin.from('clientes_portal').select('nombre, codigo_invitacion, activado_at').eq('id', q.cliente_id).maybeSingle()
   if (!c) return { ok: false, error: 'No encontramos al cliente.' }
   if (c.activado_at) return { ok: false, error: 'Este cliente ya activó su perfil. Genera un link nuevo si necesita entrar de nuevo.' }
-  const { asunto, html } = construirCorreoInvitacionEstudio({ nombre: c.nombre, link: enlaceInvitacion(c.invite_token) })
+  const { asunto, html } = construirCorreoInvitacionEstudio({ nombre: c.nombre, link: enlaceCorto(c.codigo_invitacion) })
   const { error } = await resend.emails.send({ from: DE, to: email, replyTo: 'future@latamvisas.com.au', subject: asunto, html })
   if (error) {
     console.error('[PORTAL-ESTUDIO] enviar invitación falló', { mensaje: error.message })
@@ -154,7 +153,7 @@ export async function revisarDocumento(cotizacionId: string, docId: string, esta
   return { ok: true }
 }
 
-export async function agregarDocumento(cotizacionId: string, datos: { nombre: string; descripcion: string; origen: 'cliente' | 'latam'; obligatorio: boolean }): Promise<R> {
+export async function agregarDocumento(cotizacionId: string, datos: { nombre: string; descripcion: string; grupo: string; prepara_latam: boolean; obligatorio: boolean }): Promise<R> {
   if (!esAdmin()) return NO_AUTORIZADO
   const nombre = datos.nombre.trim().slice(0, 160)
   if (!nombre) return { ok: false, error: 'Ponle un nombre al documento.' }
@@ -162,7 +161,8 @@ export async function agregarDocumento(cotizacionId: string, datos: { nombre: st
   const codigo = `extra-${Date.now().toString(36)}`
   const { error } = await supabaseAdmin.from('documentos_requeridos').insert({
     cotizacion_id: cotizacionId, codigo, nombre, descripcion: datos.descripcion.trim().slice(0, 600) || null,
-    origen: datos.origen === 'latam' ? 'latam' : 'cliente', obligatorio: datos.origen === 'latam' ? false : datos.obligatorio,
+    grupo: datos.prepara_latam ? 'Los prepara LATAM VISA' : (datos.grupo.trim().slice(0, 60) || 'Otros documentos'),
+    prepara_latam: datos.prepara_latam, obligatorio: datos.prepara_latam ? false : datos.obligatorio,
     orden: (ultimos?.[0]?.orden ?? 0) + 5,
   })
   if (error) return { ok: false, error: 'No pudimos agregar el documento.' }
@@ -216,7 +216,7 @@ export async function prepararSubidaAdmin(docId: string, archivos: MetaArchivo[]
 
 export async function confirmarSubidaAdmin(docId: string, subidos: { path: string; nombre: string; size: number }[]): Promise<R> {
   if (!esAdmin()) return NO_AUTORIZADO
-  const { data: d } = await supabaseAdmin.from('documentos_requeridos').select('id, cotizacion_id, codigo, origen').eq('id', docId).maybeSingle()
+  const { data: d } = await supabaseAdmin.from('documentos_requeridos').select('id, cotizacion_id, codigo, prepara_latam').eq('id', docId).maybeSingle()
   if (!d) return { ok: false, error: 'Documento no encontrado.' }
   for (const s of subidos) {
     if (!s.path.startsWith(`${d.cotizacion_id}/${d.codigo}/`) || s.path.includes('..') || !(await existeEnBucket(s.path))) {
@@ -228,7 +228,7 @@ export async function confirmarSubidaAdmin(docId: string, subidos: { path: strin
   )
   if (error) return { ok: false, error: 'No pudimos guardar el archivo.' }
   // Un documento que prepara LATAM VISA queda "Listo" al subirlo.
-  if (d.origen === 'latam') await supabaseAdmin.from('documentos_requeridos').update({ estado: 'revisado' }).eq('id', d.id)
+  if (d.prepara_latam) await supabaseAdmin.from('documentos_requeridos').update({ estado: 'revisado' }).eq('id', d.id)
   revalidar(d.cotizacion_id)
   return { ok: true }
 }

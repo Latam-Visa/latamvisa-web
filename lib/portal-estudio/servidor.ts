@@ -5,9 +5,13 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { resend } from '@/lib/resend'
 import { usuarioActual } from '@/lib/portal/supabase'
+import { createHash } from 'crypto'
+import { headers } from 'next/headers'
 import {
   BUCKET_DOCS,
   CORREO_INTERNO,
+  esCodigoInvitacion,
+  normalizarCodigo,
   type ClientePortal,
 } from './index'
 
@@ -28,10 +32,10 @@ export async function clienteDeSesion(): Promise<{ userId: string; cliente: Clie
 }
 
 /** Liga la cuenta al cliente de la invitación. Atómico: solo si nadie la usó. */
-export async function vincularCuenta(token: string, userId: string, email: string):
+export async function vincularCuenta(codigo: string, userId: string, email: string):
   Promise<'ok' | 'ya_tuya' | 'invalido' | 'usado' | 'vencido' | 'cuenta_ocupada'> {
   const { data: c } = await supabaseAdmin
-    .from('clientes_portal').select('id, user_id, activado_at, invite_expira_at').eq('invite_token', token).maybeSingle()
+    .from('clientes_portal').select('id, user_id, activado_at, invite_expira_at').eq('codigo_invitacion', normalizarCodigo(codigo)).maybeSingle()
   if (!c) return 'invalido'
   if (c.user_id === userId) return 'ya_tuya'
   if (c.user_id || c.activado_at) return 'usado'
@@ -66,6 +70,60 @@ export async function vincularPorCorreo(userId: string, email: string | undefine
   return !error && Boolean(ok?.length)
 }
 
+/* ── Rate limiting de /i/[codigo] ───────────────────────────────────────────
+   Cada intento queda en invitacion_intentos (IP con hash, sin guardar la IP en
+   claro). Más de MAX_FALLOS fallos de la misma IP en la ventana → bloqueada. */
+const MAX_FALLOS = 8
+const VENTANA_MIN = 10
+
+export function ipDelVisitante(): string {
+  const h = headers()
+  const ip = (h.get('x-forwarded-for') || '').split(',')[0].trim() || h.get('x-real-ip') || 'desconocida'
+  return createHash('sha256').update(ip + (process.env.SUPABASE_SERVICE_ROLE_KEY || '').slice(-12)).digest('hex').slice(0, 32)
+}
+
+export async function ipBloqueada(ip: string): Promise<boolean> {
+  const desde = new Date(Date.now() - VENTANA_MIN * 60_000).toISOString()
+  const { count } = await supabaseAdmin
+    .from('invitacion_intentos').select('id', { count: 'exact', head: true })
+    .eq('ip', ip).eq('acierto', false).gte('created_at', desde)
+  return (count ?? 0) >= MAX_FALLOS
+}
+
+async function registrarIntento(ip: string, codigo: string, acierto: boolean) {
+  await supabaseAdmin.from('invitacion_intentos').insert({ ip, codigo: codigo.slice(0, 12), acierto })
+  // Limpieza ocasional (~2% de las veces): nada de más de 7 días.
+  if (Math.random() < 0.02) {
+    await supabaseAdmin.from('invitacion_intentos').delete().lt('created_at', new Date(Date.now() - 7 * 86_400_000).toISOString())
+  }
+}
+
+export type RevisionCodigo =
+  | { estado: 'bloqueado' }
+  | { estado: 'invalido' }
+  | { estado: 'ok'; cliente: { id: string; user_id: string | null; nombre: string; email: string | null; activado_at: string | null; invite_expira_at: string } }
+
+/** Valida el código de un link /i/<codigo> contando los fallos por IP. */
+export async function revisarCodigo(crudo: string): Promise<RevisionCodigo> {
+  const ip = ipDelVisitante()
+  if (await ipBloqueada(ip)) return { estado: 'bloqueado' }
+  const codigo = normalizarCodigo(crudo)
+  const { data } = esCodigoInvitacion(codigo)
+    ? await supabaseAdmin
+        .from('clientes_portal').select('id, user_id, nombre, email, activado_at, invite_expira_at').eq('codigo_invitacion', codigo).maybeSingle()
+    : { data: null }
+  await registrarIntento(ip, codigo, Boolean(data))
+  return data ? { estado: 'ok', cliente: data } : { estado: 'invalido' }
+}
+
+/** Lectura del cliente de un código ya validado por la página (no suma intentos). */
+export async function clientePorCodigoSinContar(codigo: string) {
+  const { data } = await supabaseAdmin
+    .from('clientes_portal').select('id, user_id, nombre, email, activado_at, invite_expira_at')
+    .eq('codigo_invitacion', normalizarCodigo(codigo)).maybeSingle()
+  return data
+}
+
 export async function clientePorToken(token: string) {
   const { data } = await supabaseAdmin
     .from('clientes_portal').select('id, user_id, nombre, email, activado_at, invite_expira_at').eq('invite_token', token).maybeSingle()
@@ -76,7 +134,7 @@ export async function clientePorToken(token: string) {
 export async function documentoDelCliente(docId: string, clienteId: string) {
   const { data } = await supabaseAdmin
     .from('documentos_requeridos')
-    .select('id, cotizacion_id, codigo, nombre, origen, estado, cotizaciones_estudio!inner(cliente_id, nombre)')
+    .select('id, cotizacion_id, codigo, nombre, prepara_latam, estado, cotizaciones_estudio!inner(cliente_id, nombre)')
     .eq('id', docId).maybeSingle()
   const cot = data?.cotizaciones_estudio as unknown as { cliente_id: string | null; nombre: string } | undefined
   if (!data || !cot || cot.cliente_id !== clienteId) return null

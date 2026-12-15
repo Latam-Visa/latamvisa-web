@@ -170,7 +170,7 @@ from (values
    'Sirve para confirmar tu identidad en Colombia. Sube el frente y el reverso, bien legibles.',
    false, true, 120),
   ('registro_civil', 'Identidad', 'Registro civil de nacimiento',
-   'Confirma tus datos y tu filiación (quiénes son tus padres). Sube una copia legible.',
+   'Confirma tus datos y tu filiación (quiénes son tus padres). Sube una copia legible. Es obligatorio si tu papá o tu mamá te patrocina.',
    false, false, 130),
 
   -- ── Plata ──

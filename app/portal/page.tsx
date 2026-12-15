@@ -90,8 +90,17 @@ export default async function PortalPage() {
   const totalPlan = pagos.reduce((s, p) => s + Number(p.monto), 0) || Number(cot.total)
   const falta = Math.max(0, totalPlan - totalPagado)
 
-  const docsCliente = docs.filter((d) => d.origen === 'cliente')
-  const docsLatam = docs.filter((d) => d.origen === 'latam')
+  const docsCliente = docs.filter((d) => !d.prepara_latam)
+  const docsLatam = docs.filter((d) => d.prepara_latam)
+  // Grupos en el orden en que aparecen (los documentos ya vienen ordenados).
+  const grupos: { nombre: string; docs: DocumentoEstudio[] }[] = []
+  for (const d of docsCliente) {
+    const nombreGrupo = d.grupo || 'Otros documentos'
+    const g = grupos.find((x) => x.nombre === nombreGrupo)
+    if (g) g.docs.push(d)
+    else grupos.push({ nombre: nombreGrupo, docs: [d] })
+  }
+  const listos = (d: DocumentoEstudio) => d.estado === 'subido' || d.estado === 'revisado'
   const archivosDe = (id: string) => archivos.filter((a) => a.documento_id === id)
   const hechos = docsCliente.filter((d) => d.obligatorio && (d.estado === 'subido' || d.estado === 'revisado')).length
   const obligatorios = docsCliente.filter((d) => d.obligatorio).length
@@ -236,38 +245,55 @@ export default async function PortalPage() {
           Sube cada documento en PDF, JPG o PNG (máximo 10 MB por archivo; puedes subir varios).
           {obligatorios > 0 && <> Llevas <strong>{hechos} de {obligatorios}</strong> obligatorios.</>}
         </p>
-        <ul className="space-y-3">
-          {docsCliente.map((d) => {
-            const b = BADGE_DOC[d.estado]
-            const arch = archivosDe(d.id)
+        <div className="space-y-3">
+          {grupos.map((g) => {
+            const obligG = g.docs.filter((d) => d.obligatorio)
+            const hechosG = g.docs.filter(listos).length
             return (
-              <li key={d.id} className={`${tarjeta} p-4 space-y-3`}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#0d2b0d]/55">{d.obligatorio ? 'Obligatorio' : 'Si aplica'}</p>
-                    <p className="text-base font-semibold break-words">{d.nombre}</p>
-                  </div>
-                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${b.cls}`}>{b.texto}</span>
-                </div>
-                {d.descripcion && <p className="text-sm text-[#0d2b0d]/75">{d.descripcion}</p>}
-                {d.estado === 'rechazado' && d.nota_admin && (
-                  <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><strong>Nota de LATAM VISA:</strong> {d.nota_admin}</p>
-                )}
-                {d.estado === 'revisado' && d.nota_admin && (
-                  <p className="rounded-xl bg-[#F4FBE0] p-3 text-sm text-[#2F4A00]">{d.nota_admin}</p>
-                )}
-                {arch.length > 0 && (
-                  <ul className="space-y-2">
-                    {arch.map((a) => <FilaArchivo key={a.id} id={a.id} nombre={a.nombre} tamano={a.tamano_bytes} puedeQuitar={d.estado !== 'revisado'} />)}
-                  </ul>
-                )}
-                {d.estado !== 'revisado' && (
-                  <SubirArchivos destino={{ tipo: 'documento', id: d.id }} etiqueta={arch.length ? 'Agregar otro archivo' : 'Subir archivo'} principal={d.estado === 'pendiente' || d.estado === 'rechazado'} />
-                )}
-              </li>
+              <details key={g.nombre} open={obligG.length > 0} className={`${tarjeta} group`}>
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+                  <span className="min-w-0">
+                    <span className="block text-base font-bold break-words">{g.nombre}</span>
+                    <span className="block text-xs text-[#0d2b0d]/60">{hechosG} de {g.docs.length} subidos{obligG.length ? ` · ${obligG.length} obligatorios` : ''}</span>
+                  </span>
+                  <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <ul className="space-y-3 px-3 pb-3">
+          {g.docs.map((d) => {
+                    const b = BADGE_DOC[d.estado]
+                    const arch = archivosDe(d.id)
+                    return (
+                      <li key={d.id} className="rounded-xl border border-[#0d2b0d]/10 bg-[#FAFAF7] p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-[#0d2b0d]/55">{d.obligatorio ? 'Obligatorio' : 'Si aplica'}</p>
+                            <p className="text-base font-semibold break-words">{d.nombre}</p>
+                          </div>
+                          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${b.cls}`}>{b.texto}</span>
+                        </div>
+                        {d.descripcion && <p className="text-sm text-[#0d2b0d]/75">{d.descripcion}</p>}
+                        {d.estado === 'rechazado' && d.nota_admin && (
+                          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><strong>Nota de LATAM VISA:</strong> {d.nota_admin}</p>
+                        )}
+                        {d.estado === 'revisado' && d.nota_admin && (
+                          <p className="rounded-xl bg-[#F4FBE0] p-3 text-sm text-[#2F4A00]">{d.nota_admin}</p>
+                        )}
+                        {arch.length > 0 && (
+                          <ul className="space-y-2">
+                            {arch.map((a) => <FilaArchivo key={a.id} id={a.id} nombre={a.nombre} tamano={a.tamano_bytes} puedeQuitar={d.estado !== 'revisado'} />)}
+                          </ul>
+                        )}
+                        {d.estado !== 'revisado' && (
+                          <SubirArchivos destino={{ tipo: 'documento', id: d.id }} etiqueta={arch.length ? 'Agregar otro archivo' : 'Subir archivo'} principal={d.estado === 'pendiente' || d.estado === 'rechazado'} />
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </details>
             )
           })}
-        </ul>
+        </div>
 
         {docsLatam.length > 0 && (
           <div className="space-y-3 pt-2">

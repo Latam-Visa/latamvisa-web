@@ -45,7 +45,7 @@ export default async function EstudioDetallePage({ params }: { params: { id: str
     comprobante_url: p.comprobante_path ? await urlDescarga(p.comprobante_path) : null,
   })))
   const documentos: DocAdmin[] = (docsRaw ?? []).map((d) => ({
-    id: d.id, nombre: d.nombre, descripcion: d.descripcion, origen: d.origen, obligatorio: d.obligatorio,
+    id: d.id, nombre: d.nombre, descripcion: d.descripcion, grupo: d.grupo ?? null, prepara_latam: Boolean(d.prepara_latam), obligatorio: d.obligatorio,
     estado: d.estado, nota_admin: d.nota_admin,
     archivos: archivosUrl.filter((a) => a.documento_id === d.id)
       .map((a) => ({ id: a.id, nombre: a.nombre, tamano_bytes: a.tamano_bytes, subido_por: a.subido_por, url: a.url })),

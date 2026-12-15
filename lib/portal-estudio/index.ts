@@ -92,7 +92,8 @@ export interface DocumentoEstudio {
   codigo: string
   nombre: string
   descripcion: string | null
-  origen: 'cliente' | 'latam'
+  grupo: string | null
+  prepara_latam: boolean
   obligatorio: boolean
   orden: number
   estado: EstadoDocumento
@@ -163,7 +164,15 @@ export function nombreSeguro(nombre: string): string {
 }
 
 export const esUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
-export const esTokenInvitacion = (v: string) => /^[0-9a-f]{64}$/.test(v)
+export const esTokenInvitacion = (v: string) => /^[0-9a-f]{64}$/.test(v) // link largo de la v1 (solo para redirigir)
+
+/* Código del link corto /i/ABC234: 6 caracteres, sin 0, O, 1 ni I. */
+export const ALFABETO_CODIGO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const esCodigoInvitacion = (v: string) => /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(v)
+export const normalizarCodigo = (v: string) => (v || '').trim().toUpperCase()
+export const SITIO_PUBLICO = 'https://www.latamvisatravel.com'
+export const enlaceCorto = (codigo: string) => `${SITIO_PUBLICO}/i/${codigo}`
+export const DIAS_INVITACION = 30
 
 // ── Datos de pago desde Colombia (Guía de pagos LATAM VISA) ────────────────
 
@@ -195,11 +204,11 @@ export function mensajeWhatsAppInvitacion(nombre: string, link: string): string 
   return [
     `Hola ${n || ''} 👋`.trim(),
     '',
-    'Ya tienes tu espacio en LATAM VISA. Entra por este link, crea tu perfil y ahí vas a ver tu plan, tus pagos y todo tu proceso explicado paso a paso:',
+    'Ya tienes tu espacio en LATAM VISA. Entra por este link, crea tu perfil y ahí ves tu plan, tus pagos y todo tu proceso explicado paso a paso:',
     '',
     link,
     '',
-    'Aprovecha y ve subiendo los documentos de la lista para ir adelantando. Si alguno no lo tienes o no entiendes para qué es, me escribes y lo resolvemos. El link dura 14 días. 🙌',
+    'Ve subiendo los documentos de la lista para ir adelantando. Si alguno no lo tienes o no entiendes para qué es, me escribes y lo resolvemos. El link dura 30 días. 🙌',
   ].join('\n')
 }
 
@@ -219,7 +228,7 @@ export function mensajeCorreoInvitacion(nombre: string, link: string): string {
     '',
     'Una vez adentro, ve subiendo los documentos de la lista para ir adelantando. Cada uno trae una explicación corta de qué es y para qué sirve. Si alguno no lo tienes, no te preocupes: nos escribes y lo vemos juntos.',
     '',
-    'El link dura 14 días. Si vence, nos avisas y te mandamos uno nuevo.',
+    'El link dura 30 días. Si vence, nos avisas y te mandamos uno nuevo.',
     '',
     `Cualquier duda, por WhatsApp ${WHATSAPP_TEXTO}.`,
     '',

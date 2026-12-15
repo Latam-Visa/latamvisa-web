@@ -48,10 +48,10 @@ function CampoClave({ nueva, texto = 'Contraseña' }: { nueva?: boolean; texto?:
 }
 
 /* /portal/activar: crear el perfil con la invitación, o entrar con una cuenta que ya existe. */
-export function FormularioActivarPortal({ token, correo }: { token: string; correo: string }) {
+export function FormularioActivarPortal({ codigo, correo }: { codigo: string; correo: string }) {
   const [modo, setModo] = useState<'crear' | 'entrar'>('crear')
-  const [estadoCrear, accionCrear] = useFormState(crearCuentaPortal.bind(null, token), null)
-  const [estadoEntrar, accionEntrar] = useFormState(entrarYActivarPortal.bind(null, token), null)
+  const [estadoCrear, accionCrear] = useFormState(crearCuentaPortal.bind(null, codigo), null)
+  const [estadoEntrar, accionEntrar] = useFormState(entrarYActivarPortal.bind(null, codigo), null)
   return (
     <div className="space-y-5">
       <div role="tablist" aria-label="Cómo quieres entrar" className="grid grid-cols-2 gap-1 rounded-xl bg-[#0d2b0d]/5 p-1">
