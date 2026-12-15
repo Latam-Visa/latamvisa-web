@@ -7,6 +7,7 @@ import {
   aud, fechaCorta, fechaLarga, primerNombre,
   type ArchivoDoc, type ClientePortal, type CotizacionCliente, type DocumentoEstudio, type PagoEstudio,
 } from '@/lib/portal-estudio'
+import { vincularPorCorreo } from '@/lib/portal-estudio/servidor'
 import { salirPortal } from './acciones'
 import { Copiar, FilaArchivo, SubirArchivos } from './_componentes/Cliente'
 import { btnPrimario, btnSecundario, tarjeta, titulo, WHATSAPP } from '@/app/(portal)/_componentes/ui'
@@ -40,6 +41,9 @@ export default async function PortalPage() {
   const { data: cotizaciones } = await supabase
     .from('cotizaciones_estudio_cliente').select('*').order('created_at', { ascending: false }).limit(1)
   const cot = (cotizaciones?.[0] ?? null) as CotizacionCliente | null
+
+  // Cuenta anterior con el mismo correo de una invitación pendiente: se liga sola.
+  if (!cliente && (await vincularPorCorreo(user.id, user.email, Boolean(user.email_confirmed_at)))) redirect('/portal')
 
   const nombre = primerNombre(cliente?.nombre || cot?.nombre || '')
 

@@ -50,6 +50,22 @@ export async function vincularCuenta(token: string, userId: string, email: strin
   return data && data.length ? 'ok' : 'usado'
 }
 
+/* Quien entra con un correo CONFIRMADO que tiene una invitación pendiente (el
+   admin la creó con ese mismo correo) queda ligado sin pasar por el link: así
+   no se queda con un panel vacío si ya tenía cuenta de antes. */
+export async function vincularPorCorreo(userId: string, email: string | undefined | null, confirmado: boolean): Promise<boolean> {
+  if (!email || !confirmado) return false
+  const { data } = await supabaseAdmin
+    .from('clientes_portal').select('id, invite_expira_at')
+    .ilike('email', email.trim()).is('user_id', null).is('activado_at', null)
+    .gt('invite_expira_at', new Date().toISOString())
+  if (!data || data.length !== 1) return false // ninguna o ambigua: que use su link
+  const { data: ok, error } = await supabaseAdmin
+    .from('clientes_portal').update({ user_id: userId, activado_at: new Date().toISOString() })
+    .eq('id', data[0].id).is('user_id', null).select('id')
+  return !error && Boolean(ok?.length)
+}
+
 export async function clientePorToken(token: string) {
   const { data } = await supabaseAdmin
     .from('clientes_portal').select('id, user_id, nombre, email, activado_at, invite_expira_at').eq('invite_token', token).maybeSingle()
