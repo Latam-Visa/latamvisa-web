@@ -26,6 +26,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => null)
     const subidaId = typeof body?.subidaId === 'string' ? body.subidaId : ''
+    const forzar = body?.forzar === true
     if (!z.string().uuid().safeParse(subidaId).success) {
       return NextResponse.json({ ok: false, error: 'Solicitud inválida.' }, { status: 400 })
     }
@@ -45,8 +46,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: 'No encontramos el archivo.' }, { status: 404 })
     }
 
-    if (fila.status === 'extraido' && fila.extracted) {
-      return NextResponse.json({ ok: true, datos: fila.extracted as Extraccion, manual: false })
+    const extraido = fila.extracted as Extraccion | null
+    // Si ya tiene el análisis completo (con resumen_periodo o diagnostico) y no se pide forzar, devolvemos caché.
+    if (!forzar && fila.status === 'extraido' && extraido && (extraido.resumen_periodo || extraido.diagnostico)) {
+      return NextResponse.json({ ok: true, datos: extraido, manual: false })
     }
 
     const { data: blob, error: dlError } = await e.supabase.storage.from(BUCKET).download(fila.storage_path)

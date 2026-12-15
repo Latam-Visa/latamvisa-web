@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
-import { esFecha } from '@/lib/deadlines/dates'
+import { esFecha, todayBrisbane } from '@/lib/deadlines/dates'
 import { construirCorreoAccesoFinanzas } from '@/lib/emails/finanzas'
 import { BUCKET, borrarTodosMisDatos, estadoActual } from '@/lib/finanzas/datos'
 import { extraerArchivo, narrarPlan, type Extraccion } from '@/lib/finanzas/claude'
@@ -306,8 +306,29 @@ const confirmacionSchema = z.object({
   cuentas: z.array(z.object({ nombre: z.string().trim().min(1).max(120), kind: z.enum(['personal', 'negocio', 'tarjeta', 'bnpl']), saldo: z.coerce.number().finite(), disponible: z.union([z.coerce.number().finite(), z.null()]), fecha: fecha, intocable: z.boolean() })).max(20),
   cuotas: z.array(z.object({ acreedor: z.string().trim().min(1).max(120), fecha, monto: z.coerce.number().positive() })).max(60),
   cargos: z.array(z.object({ comercio: z.string().trim().min(1).max(120), monto: z.coerce.number().positive(), frecuencia: z.enum(['semanal', 'quincenal', 'mensual', 'trimestral', 'anual']), categoria: z.string().trim().min(1).max(60) })).max(40),
+  deudas_personales: z
+    .array(
+      z.object({
+        acreedor: z.string().trim().min(1).max(120),
+        monto: z.coerce.number().positive(),
+        meses: z.coerce.number().int().min(1).max(60),
+        riesgoMora: z.boolean().optional().default(false),
+      }),
+    )
+    .max(20)
+    .optional()
+    .default([]),
 })
 export type ConfirmacionInput = z.input<typeof confirmacionSchema>
+
+function sumarMesesISO(fechaBase: string, meses: number): string {
+  const [y, m, d] = fechaBase.split('-').map(Number)
+  const total = y * 12 + (m - 1) + meses
+  const ny = Math.floor(total / 12)
+  const nm = (total % 12) + 1
+  const ultimoDia = new Date(Date.UTC(ny, nm, 0)).getUTCDate()
+  return `${ny}-${String(nm).padStart(2, '0')}-${String(Math.min(d, ultimoDia)).padStart(2, '0')}`
+}
 
 // Nada entra al plan hasta este paso. Después se borra el archivo.
 export async function confirmarSubida(subidaId: string, input: ConfirmacionInput): Promise<Resultado> {
@@ -359,6 +380,42 @@ export async function confirmarSubida(subidaId: string, input: ConfirmacionInput
       .from('fin_expenses')
       .insert(d.cargos.map((g) => ({ user_id: uid, name: g.comercio, category: g.categoria, amount: g.monto, frequency: g.frecuencia, next_due: null })))
     if (error) return ERROR_DB
+  }
+
+  // Deudas personales declaradas en la radiografía: crea la deuda y su calendario mensual de cuotas.
+  if (d.deudas_personales.length) {
+    const hoy = todayBrisbane()
+    for (const dp of d.deudas_personales) {
+      const { data: nuevaDeuda, error: errDeuda } = await e.supabase
+        .from('fin_debts')
+        .insert({
+          user_id: uid,
+          lender: dp.acreedor,
+          kind: 'prestamo_personal',
+          balance: dp.monto,
+          late_fee_risk: dp.riesgoMora,
+        })
+        .select('id')
+        .single()
+      if (errDeuda || !nuevaDeuda) return ERROR_DB
+
+      const cuotaBase = Math.round((dp.monto / dp.meses) * 100) / 100
+      const cuotasRows = Array.from({ length: dp.meses }, (_, idx) => {
+        const esUltima = idx === dp.meses - 1
+        const montoCuota = esUltima
+          ? Math.max(0.01, Math.round((dp.monto - cuotaBase * (dp.meses - 1)) * 100) / 100)
+          : cuotaBase
+        return {
+          user_id: uid,
+          debt_id: nuevaDeuda.id,
+          due_date: sumarMesesISO(hoy, idx + 1),
+          amount: montoCuota,
+          status: 'pendiente',
+        }
+      })
+      const { error: errCuotas } = await e.supabase.from('fin_debt_payments').insert(cuotasRows)
+      if (errCuotas) return ERROR_DB
+    }
   }
 
   const borrado = await borrarArchivo(e, fila.storage_path)

@@ -16,6 +16,7 @@ vi.mock('@anthropic-ai/sdk', () => {
 
 import { extraerArchivo, extraccionSchema, limpiarPdf, normalizarExtraccion } from '@/lib/finanzas/claude'
 import { compactarPaginasTexto } from '@/lib/finanzas/pdf-texto'
+import { calcularRadiografia, valorFuturoCompuesto } from '@/lib/finanzas/radiografia'
 
 describe('Extracción de documentos en Finanzas', () => {
   const originalKey = process.env.ANTHROPIC_API_KEY
@@ -132,5 +133,57 @@ describe('Extracción de documentos en Finanzas', () => {
     expect(largo?.paginasOmitidas).toBeGreaterThan(100)
     expect(largo?.texto).toContain('ENCABEZADO_INICIO')
     expect(largo?.texto).toContain('SALDO_FINAL_2026_12_10')
+  })
+
+  it('calcula radiografía financiera completa: promedios, malgasto, deudas personales y proyección compuesta', () => {
+    const parsed = extraccionSchema.parse(
+      normalizarExtraccion({
+        cuentas: [{ nombre: 'Everyday', saldo: 12000, disponible: 12000, fecha: '2026-12-10' }],
+        cuotas: [],
+        cargos_recurrentes: [{ comercio: 'Gym', monto: 80, frecuencia: 'mensual' }],
+        resumen_categorias: [
+          { categoria: 'Arriendo', total: 7200, es_malgasto: false },
+          { categoria: 'Uber Eats y salidas', total: 2400, es_malgasto: true },
+        ],
+        periodo: { desde: '2026-06-10', hasta: '2026-12-10' },
+        resumen_periodo: {
+          total_ingresos: 18000,
+          total_gastos: 9600,
+          total_gastos_hormiga_o_malgasto: 2400,
+          meses_cubiertos: 6,
+          nota_periodo: '6 meses completos',
+        },
+        fugas_detectadas: [
+          { concepto: 'Uber Eats', monto_periodo: 1800, frecuencia_texto: '36 pedidos', nota: 'Recortable a la mitad' },
+        ],
+        diagnostico: {
+          resumen_ejecutivo: 'Facturas bien y tienes buen margen de ahorro, pero el delivery te está quitando plata.',
+          que_mejorar: ['Bajar pedidos a domicilio a máximo 1 por semana'],
+          plan_accion: ['Activar transferencia automática de ahorro el día que te pagan'],
+          ideas_ahorro_inversion: ['Mantener 3 a 6 meses en cuenta líquida y destinar excedente a fondos indexados'],
+        },
+      }),
+    )
+
+    const radSinDeudas = calcularRadiografia(parsed, [])
+    expect(radSinDeudas.meses).toBe(6)
+    expect(radSinDeudas.balanceNeto).toBe(8400)
+    expect(radSinDeudas.promedioMensualIngresos).toBe(3000)
+    expect(radSinDeudas.promedioMensualGastos).toBe(1600)
+    expect(radSinDeudas.promedioMensualMalgasto).toBe(400)
+    expect(radSinDeudas.ahorroPotencialAnualMalgasto).toBe(2400)
+    expect(radSinDeudas.tasaAhorroPct).toBeCloseTo(46.7, 1)
+    expect(radSinDeudas.score).toBeGreaterThanOrEqual(75)
+    expect(radSinDeudas.escenariosInversion).toHaveLength(3)
+
+    // Al agregar deuda personal de $6,000 a 6 meses ($1,000/mes), baja el flujo libre real de $1,400 a $400/mes
+    const radConDeudas = calcularRadiografia(parsed, [
+      { acreedor: 'Préstamo familiar', monto: 6000, meses: 6, riesgoMora: false },
+    ])
+    expect(radConDeudas.cuotaMensualDeudasPersonales).toBe(1000)
+    expect(radConDeudas.flujoMensualLibreReal).toBe(400)
+
+    // Interés compuesto determinístico
+    expect(valorFuturoCompuesto(500, 7.5, 5)).toBeGreaterThan(36000)
   })
 })

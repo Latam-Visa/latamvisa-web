@@ -1,13 +1,15 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
-import { Check, Loader2, Trash2, Upload } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Check, ChevronDown, ChevronUp, Loader2, Trash2, Upload } from 'lucide-react'
 import imageCompression from 'browser-image-compression'
 import { convertirHeicAJpeg, esHeic, mensajeArchivoGrande } from '@/lib/aplicaciones/archivos-cliente'
 import { todayBrisbane } from '@/lib/deadlines/dates'
-import { dinero } from '@/lib/finanzas/formato'
 import type { Extraccion } from '@/lib/finanzas/claude'
+import type { DeudaPersonalDraft } from '@/lib/finanzas/radiografia'
 import { confirmarSubida, crearSubida, descartarSubida, type ConfirmacionInput } from '../actions'
+import { RadiografiaPanel } from './RadiografiaPanel'
 import { Chips, FRECUENCIA_LABEL, btnPrimario, btnSecundario, campo, foco, tarjeta } from './ui'
 
 const MAX = 10 * 1024 * 1024
@@ -49,7 +51,7 @@ export function Subir({ pendientes }: { pendientes: { id: string; storage_path: 
     setItems((xs) => xs.filter((x) => x.id !== id))
   }
 
-  const analizar = async (id: string) => {
+  const analizar = async (id: string, forzar = false) => {
     actualizar(id, { estado: 'analizando', error: undefined })
     const controller = new AbortController()
     const timer = window.setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS)
@@ -58,7 +60,7 @@ export function Subir({ pendientes }: { pendientes: { id: string; storage_path: 
       const res = await fetch('/finanzas/subir/extraer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subidaId: id }),
+        body: JSON.stringify({ subidaId: id, forzar }),
         signal: controller.signal,
       })
 
@@ -195,7 +197,14 @@ export function Subir({ pendientes }: { pendientes: { id: string; storage_path: 
               </div>
             )}
             {it.estado === 'manual' && <Manual id={it.id} onListo={() => setItems((xs) => xs.filter((x) => x.id !== it.id))} />}
-            {it.estado === 'listo' && it.datos && <Revision id={it.id} datos={it.datos} onListo={() => setItems((xs) => xs.filter((x) => x.id !== it.id))} />}
+            {it.estado === 'listo' && it.datos && (
+              <Revision
+                id={it.id}
+                datos={it.datos}
+                onReanalizar={() => analizar(it.id, true)}
+                onListo={() => setItems((xs) => xs.filter((x) => x.id !== it.id))}
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -217,7 +226,18 @@ function Manual({ id, onListo }: { id: string; onListo: () => void }) {
 
 type Fila<T> = T & { incluir: boolean }
 
-function Revision({ id, datos, onListo }: { id: string; datos: Extraccion; onListo: () => void }) {
+function Revision({
+  id,
+  datos,
+  onReanalizar,
+  onListo,
+}: {
+  id: string
+  datos: Extraccion
+  onReanalizar: () => void
+  onListo: () => void
+}) {
+  const router = useRouter()
   const hoy = todayBrisbane()
   const [cuentas, setCuentas] = useState<Fila<ConfirmacionInput['cuentas'][number]>[]>(
     datos.cuentas.map((c) => ({ nombre: c.nombre, kind: 'personal', saldo: c.saldo, disponible: c.disponible, fecha: c.fecha ?? hoy, intocable: false, incluir: true })),
@@ -226,17 +246,30 @@ function Revision({ id, datos, onListo }: { id: string; datos: Extraccion; onLis
   const [cargos, setCargos] = useState<Fila<ConfirmacionInput['cargos'][number]>[]>(
     datos.cargos_recurrentes.map((g) => ({ ...g, categoria: 'suscripciones', incluir: true })),
   )
+  const [deudasPersonales, setDeudasPersonales] = useState<DeudaPersonalDraft[]>([])
+  const [mostrarDetalleEditable, setMostrarDetalleEditable] = useState(
+    !datos.resumen_periodo && !datos.diagnostico,
+  )
   const [error, setError] = useState('')
   const [pendiente, start] = useTransition()
-  const nada = !cuentas.length && !cuotas.length && !cargos.length
+  const totalItemsPlan = cuentas.filter((x) => x.incluir).length + cuotas.filter((x) => x.incluir).length + cargos.filter((x) => x.incluir).length + deudasPersonales.length
 
-  const confirmar = () =>
+  const confirmar = (irAlPlan = false) =>
     start(async () => {
       setError('')
       const quitar = <T extends { incluir: boolean }>(xs: T[]) => xs.filter((x) => x.incluir).map(({ incluir: _, ...x }) => x)
-      const r = await confirmarSubida(id, { cuentas: quitar(cuentas), cuotas: quitar(cuotas), cargos: quitar(cargos) })
-      if (r.ok) onListo()
-      else setError(r.error)
+      const r = await confirmarSubida(id, {
+        cuentas: quitar(cuentas),
+        cuotas: quitar(cuotas),
+        cargos: quitar(cargos),
+        deudas_personales: deudasPersonales,
+      })
+      if (r.ok) {
+        onListo()
+        if (irAlPlan) router.push('/finanzas/plan')
+      } else {
+        setError(r.error)
+      }
     })
 
   const num = (s: string) => Number(s.replace(',', '.'))
@@ -247,93 +280,115 @@ function Revision({ id, datos, onListo }: { id: string; datos: Extraccion; onLis
   )
 
   return (
-    <div className="space-y-4">
-      <h3 className="font-monument text-sm uppercase">Esto es lo que encontramos</h3>
-      {nada && <p className="text-sm">No encontramos saldos, cuotas ni cobros en este archivo.</p>}
+    <div className="space-y-5">
+      <RadiografiaPanel
+        datos={datos}
+        deudasPersonales={deudasPersonales}
+        onChangeDeudas={setDeudasPersonales}
+        onReanalizarCompleto={onReanalizar}
+      />
 
-      {cuentas.length > 0 && (
-        <section className="space-y-2">
-          <h4 className="text-sm font-semibold">Cuentas</h4>
-          {cuentas.map((c, i) => {
-            const set = (cambio: Partial<typeof c>) => setCuentas((xs) => xs.map((x, j) => (j === i ? { ...x, ...cambio } : x)))
-            return (
-              <div key={i} className="rounded-xl border border-[#0d2b0d]/10 p-3 space-y-2">
-                <input aria-label="Nombre de la cuenta" value={c.nombre} onChange={(e) => set({ nombre: e.target.value })} className={campo} />
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="text-xs font-semibold">Saldo<input inputMode="decimal" value={String(c.saldo)} onChange={(e) => set({ saldo: num(e.target.value) })} className={`${campo} mt-1 tabular-nums`} /></label>
-                  <label className="text-xs font-semibold">Al día<input type="date" value={c.fecha} onChange={(e) => set({ fecha: e.target.value })} className={`${campo} mt-1 tabular-nums`} /></label>
-                </div>
-                <Chips etiquetaGrupo="Tipo de cuenta" valor={c.kind} onChange={(k) => set({ kind: k })} opciones={[{ valor: 'personal', label: 'Personal' }, { valor: 'negocio', label: 'Negocio' }, { valor: 'tarjeta', label: 'Tarjeta' }, { valor: 'bnpl', label: 'BNPL' }]} />
-                <label className="flex items-center gap-2 min-h-[44px] text-sm">
-                  <input type="checkbox" checked={c.intocable} onChange={(e) => set({ intocable: e.target.checked })} className={`w-5 h-5 accent-[#2F4A00] ${foco}`} /> Es plata que no quiero tocar
-                </label>
-                <Incluir v={c.incluir} set={(b) => set({ incluir: b })} label={`Incluir ${c.nombre}`} />
-              </div>
-            )
-          })}
-        </section>
-      )}
+      {/* Detalle editable que entra al plan semanal */}
+      {(cuentas.length > 0 || cuotas.length > 0 || cargos.length > 0) && (
+        <div className="rounded-2xl border border-[#0d2b0d]/10 bg-[#FAFAF7] p-4 space-y-4">
+          <button
+            type="button"
+            onClick={() => setMostrarDetalleEditable((v) => !v)}
+            className="w-full flex items-center justify-between gap-2 text-left"
+          >
+            <div>
+              <h3 className="font-monument text-xs uppercase text-[#0d2b0d]">
+                Datos detectados para tu plan ({cuentas.length} cuentas · {cuotas.length} cuotas · {cargos.length} cobros fijos)
+              </h3>
+              <p className="text-xs text-[#0d2b0d]/65 mt-0.5">
+                Puedes revisar o ajustar cualquier dato antes de guardarlo en tu plan semanal.
+              </p>
+            </div>
+            {mostrarDetalleEditable ? (
+              <ChevronUp className="w-4 h-4 text-[#0d2b0d]/60 shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#0d2b0d]/60 shrink-0" />
+            )}
+          </button>
 
-      {cuotas.length > 0 && (
-        <section className="space-y-2">
-          <h4 className="text-sm font-semibold">Cuotas</h4>
-          {cuotas.map((q, i) => {
-            const set = (cambio: Partial<typeof q>) => setCuotas((xs) => xs.map((x, j) => (j === i ? { ...x, ...cambio } : x)))
-            return (
-              <div key={i} className="rounded-xl border border-[#0d2b0d]/10 p-3 grid grid-cols-2 gap-2">
-                <input aria-label="Acreedor" value={q.acreedor} onChange={(e) => set({ acreedor: e.target.value })} className={`${campo} col-span-2`} />
-                <input type="date" aria-label="Fecha" value={q.fecha} onChange={(e) => set({ fecha: e.target.value })} className={`${campo} tabular-nums`} />
-                <input inputMode="decimal" aria-label="Monto" value={String(q.monto)} onChange={(e) => set({ monto: num(e.target.value) })} className={`${campo} tabular-nums`} />
-                <div className="col-span-2"><Incluir v={q.incluir} set={(b) => set({ incluir: b })} label={`Incluir cuota de ${q.acreedor}`} /></div>
-              </div>
-            )
-          })}
-        </section>
-      )}
+          {mostrarDetalleEditable && (
+            <div className="space-y-4 pt-2 border-t border-[#0d2b0d]/10">
+              {cuentas.length > 0 && (
+                <section className="space-y-2">
+                  <h4 className="text-sm font-semibold">Cuentas</h4>
+                  {cuentas.map((c, i) => {
+                    const set = (cambio: Partial<typeof c>) => setCuentas((xs) => xs.map((x, j) => (j === i ? { ...x, ...cambio } : x)))
+                    return (
+                      <div key={i} className="rounded-xl bg-white border border-[#0d2b0d]/10 p-3 space-y-2">
+                        <input aria-label="Nombre de la cuenta" value={c.nombre} onChange={(e) => set({ nombre: e.target.value })} className={campo} />
+                        <div className="grid grid-cols-2 gap-2">
+                          <label className="text-xs font-semibold">Saldo<input inputMode="decimal" value={String(c.saldo)} onChange={(e) => set({ saldo: num(e.target.value) })} className={`${campo} mt-1 tabular-nums`} /></label>
+                          <label className="text-xs font-semibold">Al día<input type="date" value={c.fecha} onChange={(e) => set({ fecha: e.target.value })} className={`${campo} mt-1 tabular-nums`} /></label>
+                        </div>
+                        <Chips etiquetaGrupo="Tipo de cuenta" valor={c.kind} onChange={(k) => set({ kind: k })} opciones={[{ valor: 'personal', label: 'Personal' }, { valor: 'negocio', label: 'Negocio' }, { valor: 'tarjeta', label: 'Tarjeta' }, { valor: 'bnpl', label: 'BNPL' }]} />
+                        <label className="flex items-center gap-2 min-h-[44px] text-sm">
+                          <input type="checkbox" checked={c.intocable} onChange={(e) => set({ intocable: e.target.checked })} className={`w-5 h-5 accent-[#2F4A00] ${foco}`} /> Es plata que no quiero tocar
+                        </label>
+                        <Incluir v={c.incluir} set={(b) => set({ incluir: b })} label={`Incluir ${c.nombre}`} />
+                      </div>
+                    )
+                  })}
+                </section>
+              )}
 
-      {cargos.length > 0 && (
-        <section className="space-y-2">
-          <h4 className="text-sm font-semibold">Cobros que se repiten</h4>
-          {cargos.map((g, i) => {
-            const set = (cambio: Partial<typeof g>) => setCargos((xs) => xs.map((x, j) => (j === i ? { ...x, ...cambio } : x)))
-            return (
-              <div key={i} className="rounded-xl border border-[#0d2b0d]/10 p-3 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <input aria-label="Comercio" value={g.comercio} onChange={(e) => set({ comercio: e.target.value })} className={campo} />
-                  <input inputMode="decimal" aria-label="Monto" value={String(g.monto)} onChange={(e) => set({ monto: num(e.target.value) })} className={`${campo} tabular-nums`} />
-                </div>
-                <Chips etiquetaGrupo="Frecuencia" valor={g.frecuencia} onChange={(f) => set({ frecuencia: f })} opciones={(['semanal', 'quincenal', 'mensual', 'trimestral', 'anual'] as const).map((v) => ({ valor: v, label: FRECUENCIA_LABEL[v] }))} />
-                <Incluir v={g.incluir} set={(b) => set({ incluir: b })} label={`Incluir ${g.comercio}`} />
-              </div>
-            )
-          })}
-        </section>
-      )}
+              {cuotas.length > 0 && (
+                <section className="space-y-2">
+                  <h4 className="text-sm font-semibold">Cuotas</h4>
+                  {cuotas.map((q, i) => {
+                    const set = (cambio: Partial<typeof q>) => setCuotas((xs) => xs.map((x, j) => (j === i ? { ...x, ...cambio } : x)))
+                    return (
+                      <div key={i} className="rounded-xl bg-white border border-[#0d2b0d]/10 p-3 grid grid-cols-2 gap-2">
+                        <input aria-label="Acreedor" value={q.acreedor} onChange={(e) => set({ acreedor: e.target.value })} className={`${campo} col-span-2`} />
+                        <input type="date" aria-label="Fecha" value={q.fecha} onChange={(e) => set({ fecha: e.target.value })} className={`${campo} tabular-nums`} />
+                        <input inputMode="decimal" aria-label="Monto" value={String(q.monto)} onChange={(e) => set({ monto: num(e.target.value) })} className={`${campo} tabular-nums`} />
+                        <div className="col-span-2"><Incluir v={q.incluir} set={(b) => set({ incluir: b })} label={`Incluir cuota de ${q.acreedor}`} /></div>
+                      </div>
+                    )
+                  })}
+                </section>
+              )}
 
-      {datos.resumen_categorias.length > 0 && (
-        <section className="space-y-1">
-          <h4 className="text-sm font-semibold">Gasto por categoría en el periodo</h4>
-          <ul className="text-sm tabular-nums">
-            {datos.resumen_categorias.map((c, i) => (
-              <li key={i} className="flex justify-between border-b border-[#0d2b0d]/5 py-1">
-                <span>{c.categoria}</span>
-                <span>{dinero(c.total)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+              {cargos.length > 0 && (
+                <section className="space-y-2">
+                  <h4 className="text-sm font-semibold">Cobros que se repiten</h4>
+                  {cargos.map((g, i) => {
+                    const set = (cambio: Partial<typeof g>) => setCargos((xs) => xs.map((x, j) => (j === i ? { ...x, ...cambio } : x)))
+                    return (
+                      <div key={i} className="rounded-xl bg-white border border-[#0d2b0d]/10 p-3 space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
+                          <input aria-label="Comercio" value={g.comercio} onChange={(e) => set({ comercio: e.target.value })} className={campo} />
+                          <input inputMode="decimal" aria-label="Monto" value={String(g.monto)} onChange={(e) => set({ monto: num(e.target.value) })} className={`${campo} tabular-nums`} />
+                        </div>
+                        <Chips etiquetaGrupo="Frecuencia" valor={g.frecuencia} onChange={(f) => set({ frecuencia: f })} opciones={(['semanal', 'quincenal', 'mensual', 'trimestral', 'anual'] as const).map((v) => ({ valor: v, label: FRECUENCIA_LABEL[v] }))} />
+                        <Incluir v={g.incluir} set={(b) => set({ incluir: b })} label={`Incluir ${g.comercio}`} />
+                      </div>
+                    )
+                  })}
+                </section>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={pendiente} onClick={confirmar} className={btnPrimario}>
-          <Check className="w-4 h-4" /> {pendiente ? 'Guardando…' : 'Confirmar'}
+        <button type="button" disabled={pendiente} onClick={() => confirmar(true)} className={btnPrimario}>
+          <Check className="w-4 h-4" /> {pendiente ? 'Guardando…' : `Guardar en mi plan (${totalItemsPlan}) y verlo →`}
+        </button>
+        <button type="button" disabled={pendiente} onClick={() => confirmar(false)} className={btnSecundario}>
+          Solo guardar y seguir subiendo
         </button>
         <button type="button" disabled={pendiente} onClick={() => start(async () => { await descartarSubida(id); onListo() })} className={btnSecundario}>
           Descartar
         </button>
       </div>
-      <p className="text-xs text-[#0d2b0d]/60">Al confirmar o descartar, el archivo se borra.</p>
+      <p className="text-xs text-[#0d2b0d]/60">Al guardar o descartar, el archivo original se borra por tu privacidad.</p>
     </div>
   )
 }

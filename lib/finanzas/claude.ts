@@ -53,8 +53,46 @@ export const extraccionSchema = z.object({
   cargos_recurrentes: z
     .array(z.object({ comercio: z.string().min(1).max(120), monto: monto.positive(), frecuencia: z.enum(['semanal', 'quincenal', 'mensual', 'trimestral', 'anual']) }))
     .max(40),
-  resumen_categorias: z.array(z.object({ categoria: z.string().min(1).max(60), total: monto })).max(30),
+  resumen_categorias: z
+    .array(
+      z.object({
+        categoria: z.string().min(1).max(60),
+        total: monto,
+        es_malgasto: z.boolean().optional().default(false),
+      }),
+    )
+    .max(30),
   periodo: z.object({ desde: fecha, hasta: fecha }).nullable(),
+  resumen_periodo: z
+    .object({
+      total_ingresos: monto.min(0),
+      total_gastos: monto.min(0),
+      total_gastos_hormiga_o_malgasto: monto.min(0),
+      meses_cubiertos: monto.min(0.25).max(120).nullable(),
+      nota_periodo: z.string().max(240).nullable(),
+    })
+    .nullable()
+    .optional(),
+  fugas_detectadas: z
+    .array(
+      z.object({
+        concepto: z.string().min(1).max(120),
+        monto_periodo: monto.positive(),
+        frecuencia_texto: z.string().min(1).max(80),
+        nota: z.string().min(1).max(200),
+      }),
+    )
+    .max(8)
+    .optional(),
+  diagnostico: z
+    .object({
+      resumen_ejecutivo: z.string().min(1).max(600),
+      que_mejorar: z.array(z.string().min(1).max(260)).max(6),
+      plan_accion: z.array(z.string().min(1).max(260)).max(6),
+      ideas_ahorro_inversion: z.array(z.string().min(1).max(280)).max(5),
+    })
+    .nullable()
+    .optional(),
 })
 export type Extraccion = z.infer<typeof extraccionSchema>
 
@@ -142,7 +180,7 @@ export function normalizarExtraccion(raw: unknown): unknown {
         const categoria = limpiarTexto(r.categoria, 60)
         const total = numeroFinito(r.total)
         if (!categoria || total === null) return null
-        return { categoria, total: Math.abs(total) }
+        return { categoria, total: Math.abs(total), es_malgasto: Boolean(r.es_malgasto) }
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
       .slice(0, 30)
@@ -156,20 +194,96 @@ export function normalizarExtraccion(raw: unknown): unknown {
     if (desde && hasta) periodo = { desde, hasta }
   }
 
-  return { cuentas, cuotas, cargos_recurrentes, resumen_categorias, periodo }
+  let resumen_periodo: Extraccion['resumen_periodo'] = null
+  if (obj.resumen_periodo && typeof obj.resumen_periodo === 'object') {
+    const rp = obj.resumen_periodo as Record<string, unknown>
+    const total_ingresos = Math.max(0, numeroFinito(rp.total_ingresos) ?? 0)
+    const total_gastos = Math.max(0, numeroFinito(rp.total_gastos) ?? 0)
+    const total_gastos_hormiga_o_malgasto = Math.max(0, numeroFinito(rp.total_gastos_hormiga_o_malgasto) ?? 0)
+    const mesesRaw = numeroFinito(rp.meses_cubiertos)
+    const meses_cubiertos = mesesRaw !== null && mesesRaw >= 0.25 && mesesRaw <= 120 ? mesesRaw : null
+    const nota_periodo = limpiarTexto(rp.nota_periodo, 240) || null
+    resumen_periodo = {
+      total_ingresos,
+      total_gastos,
+      total_gastos_hormiga_o_malgasto,
+      meses_cubiertos,
+      nota_periodo,
+    }
+  }
+
+  const fugas_detectadas = Array.isArray(obj.fugas_detectadas)
+    ? obj.fugas_detectadas
+      .map((f) => {
+        if (!f || typeof f !== 'object') return null
+        const r = f as Record<string, unknown>
+        const concepto = limpiarTexto(r.concepto, 120)
+        const m = numeroFinito(r.monto_periodo)
+        const frecuencia_texto = limpiarTexto(r.frecuencia_texto, 80) || 'Varios movimientos'
+        const nota = limpiarTexto(r.nota, 200) || 'Gasto discrecional repetitivo'
+        if (!concepto || m === null) return null
+        const monto_periodo = Math.abs(m)
+        if (!(monto_periodo > 0)) return null
+        return { concepto, monto_periodo, frecuencia_texto, nota }
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+      .slice(0, 8)
+    : []
+
+  const limpiarLista = (arr: unknown, maxLen: number, maxItems: number): string[] =>
+    Array.isArray(arr)
+      ? arr
+        .map((x) => limpiarTexto(x, maxLen))
+        .filter(Boolean)
+        .slice(0, maxItems)
+      : []
+
+  let diagnostico: Extraccion['diagnostico'] = null
+  if (obj.diagnostico && typeof obj.diagnostico === 'object') {
+    const d = obj.diagnostico as Record<string, unknown>
+    const resumen_ejecutivo = limpiarTexto(d.resumen_ejecutivo, 600)
+    if (resumen_ejecutivo) {
+      diagnostico = {
+        resumen_ejecutivo,
+        que_mejorar: limpiarLista(d.que_mejorar, 260, 6),
+        plan_accion: limpiarLista(d.plan_accion, 260, 6),
+        ideas_ahorro_inversion: limpiarLista(d.ideas_ahorro_inversion, 280, 5),
+      }
+    }
+  }
+
+  return {
+    cuentas,
+    cuotas,
+    cargos_recurrentes,
+    resumen_categorias,
+    periodo,
+    resumen_periodo,
+    fugas_detectadas,
+    diagnostico,
+  }
 }
 
 const HERRAMIENTA_EXTRACCION: Anthropic.Tool = {
   name: 'registrar_datos',
-  description: 'Registra los datos financieros visibles en el documento.',
+  description: 'Registra la radiografía financiera completa visible en el documento (saldos, facturación/ingresos, gastos, malgasto, fugas y plan de mejora).',
   input_schema: {
     type: 'object',
     additionalProperties: false,
-    required: ['cuentas', 'cuotas', 'cargos_recurrentes', 'resumen_categorias', 'periodo'],
+    required: [
+      'cuentas',
+      'cuotas',
+      'cargos_recurrentes',
+      'resumen_categorias',
+      'periodo',
+      'resumen_periodo',
+      'fugas_detectadas',
+      'diagnostico',
+    ],
     properties: {
       cuentas: {
         type: 'array',
-        description: 'Cuentas con su saldo actual. available = disponible si aparece.',
+        description: 'Cuentas con su saldo actual más reciente. available = disponible si aparece.',
         items: {
           type: 'object',
           additionalProperties: false,
@@ -194,7 +308,7 @@ const HERRAMIENTA_EXTRACCION: Anthropic.Tool = {
       },
       cargos_recurrentes: {
         type: 'array',
-        description: 'Solo plata que SALE y se repite (suscripciones, gym, celular, arriendo…). Nunca sueldos, depósitos ni otros créditos, ni transferencias entre cuentas propias, ni cuotas BNPL (esas van en cuotas).',
+        description: 'Solo plata que SALE y se repite (suscripciones, gym, celular, arriendo…). Nunca sueldos, depósitos ni transferencias entre cuentas propias ni cuotas BNPL.',
         items: {
           type: 'object',
           additionalProperties: false,
@@ -208,12 +322,16 @@ const HERRAMIENTA_EXTRACCION: Anthropic.Tool = {
       },
       resumen_categorias: {
         type: 'array',
-        description: 'Solo para extractos: total gastado por categoría en el periodo. Solo débitos: sin ingresos ni transferencias entre cuentas propias.',
+        description: 'Total gastado por categoría en el periodo (máximo 12 categorías claras). Marca es_malgasto=true si es gasto discrecional/evitable (delivery, bares/fiesta, cafés diarios, compras impulsivas, multas, apuestas, suscripciones innecesarias) y false si es esencial (arriendo, mercado, transporte, salud, educación, impuestos, servicios).',
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['categoria', 'total'],
-          properties: { categoria: { type: 'string' }, total: { type: 'number' } },
+          required: ['categoria', 'total', 'es_malgasto'],
+          properties: {
+            categoria: { type: 'string' },
+            total: { type: 'number' },
+            es_malgasto: { type: 'boolean' },
+          },
         },
       },
       periodo: {
@@ -222,16 +340,60 @@ const HERRAMIENTA_EXTRACCION: Anthropic.Tool = {
         required: ['desde', 'hasta'],
         properties: { desde: { type: 'string' }, hasta: { type: 'string' } },
       },
+      resumen_periodo: {
+        type: ['object', 'null'],
+        description: 'Totales reales observados en el extracto analizado (sin transferencias internas entre cuentas propias).',
+        additionalProperties: false,
+        required: ['total_ingresos', 'total_gastos', 'total_gastos_hormiga_o_malgasto', 'meses_cubiertos', 'nota_periodo'],
+        properties: {
+          total_ingresos: { type: 'number', description: 'Suma total de ingresos / facturación / depósitos recibidos visibles (excluyendo transferencias entre cuentas propias).' },
+          total_gastos: { type: 'number', description: 'Suma total de gastos / salidas reales visibles (excluyendo transferencias entre cuentas propias).' },
+          total_gastos_hormiga_o_malgasto: { type: 'number', description: 'Subconjunto de total_gastos que corresponde a malgasto, gastos hormiga, delivery, salidas, comisiones/multas o compras discrecionales recortables.' },
+          meses_cubiertos: { type: ['number', 'null'], description: 'Número real de meses que cubren los movimientos sumados (ej. 1, 3, 6, 12, 24). Si el extracto fue recortado, pon los meses reales de los movimientos que sí sumaste.' },
+          nota_periodo: { type: ['string', 'null'], description: 'Nota corta aclarando qué abarca el cálculo (ej. "Totales sobre los 4 meses de movimientos visibles en el extracto").' },
+        },
+      },
+      fugas_detectadas: {
+        type: 'array',
+        description: 'Top 3 a 6 fugas concretas de dinero o malgastos repetitivos vistos en el extracto (comercios o hábitos reales del documento).',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['concepto', 'monto_periodo', 'frecuencia_texto', 'nota'],
+          properties: {
+            concepto: { type: 'string', description: 'Nombre claro del gasto/comercio (ej. "Uber Eats y delivery", "Cafés y snacks diarios").' },
+            monto_periodo: { type: 'number' },
+            frecuencia_texto: { type: 'string', description: 'Ej. "18 compras en el periodo" o "Semanal".' },
+            nota: { type: 'string', description: 'Frase directa de por qué es una fuga y cuánto se podría recortar.' },
+          },
+        },
+      },
+      diagnostico: {
+        type: ['object', 'null'],
+        description: 'Diagnóstico directo, práctico y sin rodeos en español colombiano casual ("tú", nunca "vos"). Nunca menciones IA.',
+        additionalProperties: false,
+        required: ['resumen_ejecutivo', 'que_mejorar', 'plan_accion', 'ideas_ahorro_inversion'],
+        properties: {
+          resumen_ejecutivo: { type: 'string', description: '2 a 3 frases directas resumiendo cómo está su flujo real (facturación vs gasto vs fugas).' },
+          que_mejorar: { type: 'array', items: { type: 'string' }, description: '3 a 5 puntos concretos que debe mejorar basado en los datos reales del extracto.' },
+          plan_accion: { type: 'array', items: { type: 'string' }, description: '3 a 5 pasos concretos de cómo empezar a mejorar desde esta misma semana.' },
+          ideas_ahorro_inversion: { type: 'array', items: { type: 'string' }, description: '2 a 4 caminos educativos y generales sobre qué hacer si tiene excedente o buen ahorro (colchón de emergencia, cuentas de alto rendimiento en general, fondos indexados diversificados, reinversión en habilidades/negocio), sin recomendar bancos ni marcas específicas.' },
+        },
+      },
     },
   },
 }
 
 const PROMPT_EXTRACCION =
-  'Lee este pantallazo o extracto bancario (puede ser de un banco australiano o de una app BNPL) y llama a ' +
-  'registrar_datos. Reglas: copia solo lo que se ve, no inventes ni estimes; montos en número positivo sin ' +
-  'símbolo; fechas en YYYY-MM-DD (si el año no se ve, usa el más probable según el documento); si algo no ' +
-  'aparece, deja la lista vacía o null; los ingresos (sueldo, depósitos) nunca son cargos ni gastos; ' +
-  'en extractos largos, agrupa el gasto por categoría en máximo 15 categorías principales. ' + RESTRICCION
+  'Analiza este pantallazo o extracto bancario (puede ser de un banco australiano o de una app BNPL) y llama a ' +
+  'registrar_datos con una radiografía financiera completa, directa y útil en español colombiano ("tú"). ' +
+  'Reglas estrictas: (1) basa TODOS los montos en lo que realmente aparece en el documento, sin inventar; ' +
+  '(2) excluye transferencias internas entre cuentas propias para no inflar ingresos ni gastos; ' +
+  '(3) calcula total_ingresos (facturación/sueldo/depósitos), total_gastos y total_gastos_hormiga_o_malgasto; ' +
+  '(4) agrupa los gastos en máximo 12 categorías claras marcando es_malgasto=true en gastos discrecionales/fugas; ' +
+  '(5) lista las fugas más concretas en fugas_detectadas; ' +
+  '(6) escribe un diagnostico honesto y accionable (qué mejorar, cómo empezar esta semana, y caminos educativos generales de ahorro/inversión si tiene excedente); ' +
+  '(7) montos positivos sin símbolo, fechas en YYYY-MM-DD, nunca menciones IA ni modelos. ' + RESTRICCION
 
 export type MotivoErrorExtraccion = 'formato' | 'muy_grande' | 'timeout' | 'invalido' | 'error'
 export type ResultadoExtraccion =
@@ -296,7 +458,7 @@ export async function extraerArchivo(contenido: Buffer, mime: string): Promise<R
     try {
       const msg = await anthropic.messages.create({
         model: MODELO_EXTRACCION,
-        max_tokens: 4000,
+        max_tokens: 6000,
         temperature: 0,
         tools: [HERRAMIENTA_EXTRACCION],
         tool_choice: { type: 'tool', name: HERRAMIENTA_EXTRACCION.name },
