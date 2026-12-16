@@ -7,8 +7,8 @@ import { Check, ChevronRight, ListTodo } from 'lucide-react'
 import { AREAS, ETIQUETA_PRIORIDAD, PRIORIDADES, type Prioridad } from '@/lib/deadlines/routine'
 import { formatEs, type Fecha } from '@/lib/deadlines/dates'
 import { toggleTask } from '../actions'
-import { MapaAtomo } from './MapaAtomo'
-import { botonCristal } from './Atomo'
+import { MapaConceptual } from './MapaConceptual'
+import { botonVidrio, botonVidrioActivo } from './Conceptual'
 import { PuntoPrioridad, btnSecundario, foco, tarjeta, type Tarea } from './ui'
 
 type Filtro = Prioridad | 'todas'
@@ -43,7 +43,7 @@ export function MapaClient({ hoy, tareas: tareasServidor }: { hoy: Fecha; tareas
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [verHechas, setVerHechas] = useState(true)
   const [detalle, setDetalle] = useState<string | null>(null)
-  const [vista, setVista] = useState<'atomo' | 'lista'>('atomo')
+  const [vista, setVista] = useState<'mapa' | 'lista'>('mapa')
 
   const alternar = (k: string) =>
     setAbiertos((s) => {
@@ -92,7 +92,7 @@ export function MapaClient({ hoy, tareas: tareasServidor }: { hoy: Fecha; tareas
   const todasLasClaves = arbol.flatMap((a) => [`a:${a.id}`, ...a.ramasConTareas.map((r) => `r:${r.nombre}`)])
 
   return (
-    <div className="max-w-[900px] mx-auto w-full space-y-5 pb-16 font-funnel text-[#0d2b0d]">
+    <div className="max-w-[1240px] mx-auto w-full space-y-5 pb-16 font-funnel text-[#0d2b0d]">
       <header className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-monument text-2xl sm:text-3xl uppercase">Mapa</h1>
@@ -106,7 +106,7 @@ export function MapaClient({ hoy, tareas: tareasServidor }: { hoy: Fecha; tareas
         </div>
 
         {/* Nodo central */}
-        <div className="rounded-2xl bg-[#C8FF00] border-2 border-[#2F4A00] p-4 flex items-center gap-3">
+        {vista === 'lista' && <div className="rounded-2xl bg-[#C8FF00] border-2 border-[#2F4A00] p-4 flex items-center gap-3">
           <Anillo hechas={hechas} total={total} color="#2F4A00" />
           <div className="min-w-0">
             <p className="font-monument text-base uppercase leading-tight">LATAM VISA</p>
@@ -114,12 +114,12 @@ export function MapaClient({ hoy, tareas: tareasServidor }: { hoy: Fecha; tareas
               {hechas} de {total} hechas{atrasadas > 0 && <> · <span className="font-bold text-red-700">{atrasadas} atrasadas</span></>}
             </p>
           </div>
-        </div>
+        </div>}
 
         <div className="flex gap-2" role="group" aria-label="Tipo de vista">
-          {(['atomo', 'lista'] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)} className={`${botonCristal} ${vista === v ? '!from-[#E9FF7A] !to-[#C8FF00] !border-[#2F4A00]/30' : ''}`}>
-              {v === 'atomo' ? 'Átomo' : 'Lista'}
+          {(['mapa', 'lista'] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)} className={vista === v ? botonVidrioActivo : botonVidrio}>
+              {v === 'mapa' ? 'Mapa' : 'Lista'}
             </button>
           ))}
         </div>
@@ -149,7 +149,7 @@ export function MapaClient({ hoy, tareas: tareasServidor }: { hoy: Fecha; tareas
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       </header>
 
-      {vista === 'atomo' && <MapaAtomo tareas={tareas} hoy={hoy} marcar={marcar} />}
+      {vista === 'mapa' && <MapaConceptual tareas={tareas} hoy={hoy} marcar={marcar} />}
 
       {/* Árbol */}
       {vista === 'lista' && <div className={tronco}>

@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { ChevronDown, ListTodo, Network } from 'lucide-react'
 import { ESENCIA, ESTADOS, NUNCA, PASOS, type Estado, type RamaUniverso } from '@/lib/universo/data'
 import { formatEs, type Fecha } from '@/lib/deadlines/dates'
-import { UniversoAtomo } from './UniversoAtomo'
-import { botonCristal } from './Atomo'
+import { UniversoConceptual } from './UniversoConceptual'
+import { botonVidrio, botonVidrioActivo } from './Conceptual'
 import { PuntoPrioridad, btnSecundario, foco, tarjeta } from './ui'
 import type { Prioridad } from '@/lib/deadlines/routine'
 
@@ -37,7 +37,7 @@ export function UniversoClient({ tareas }: { tareas: TareaLigada[] }) {
   const [rama, setRama] = useState<string | null>(null)
   const [esencia, setEsencia] = useState<number | null>(null)
   const [verEsencia, setVerEsencia] = useState(false)
-  const [vista, setVista] = useState<'atomo' | 'lista'>('atomo')
+  const [vista, setVista] = useState<'mapa' | 'lista'>('mapa')
 
   const estadosUsados = (Object.keys(ESTADOS) as Estado[]).filter((e) => PASOS.some((p) => p.ramas.some((r) => r.estado === e)))
   const todas = PASOS.flatMap((p) => p.ramas)
@@ -61,21 +61,21 @@ export function UniversoClient({ tareas }: { tareas: TareaLigada[] }) {
       </header>
 
       {/* Nodo raíz */}
-      <section className="rounded-2xl bg-[#2F4A00] text-white p-5 text-center">
+      {vista === 'lista' && <section className="rounded-2xl bg-[#2F4A00] text-white p-5 text-center">
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C8FF00]">Latinoamérica · El migrante latino</p>
         <p className="font-monument text-lg sm:text-2xl leading-snug mt-1">Sacarle todo el provecho al país, demostrando de qué estamos hechos.</p>
         <p className="text-sm text-white/80 mt-1">Vytěžit z nové země maximum a ukázat, co v nás Latinoameričanech je.</p>
-      </section>
+      </section>}
 
       <div className="flex gap-2" role="group" aria-label="Tipo de vista">
-        {(['atomo', 'lista'] as const).map((v) => (
-          <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)} className={`${botonCristal} ${vista === v ? '!from-[#E9FF7A] !to-[#C8FF00] !border-[#2F4A00]/30' : ''}`}>
-            {v === 'atomo' ? 'Átomo' : 'Lista'}
+        {(['mapa', 'lista'] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)} className={vista === v ? botonVidrioActivo : botonVidrio}>
+            {v === 'mapa' ? 'Mapa' : 'Lista'}
           </button>
         ))}
       </div>
 
-      {vista === 'atomo' && <UniversoAtomo tareas={tareas} />}
+      {vista === 'mapa' && <UniversoConceptual tareas={tareas} />}
 
       {/* Filtros */}
       {vista === 'lista' && <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
