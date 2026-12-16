@@ -5,7 +5,9 @@ import { ESTADOS, PASOS, type Estado, type Hijo, type RamaUniverso } from '@/lib
 import { formatEs } from '@/lib/deadlines/dates'
 import { Conceptual, vidrio, type ColumnaConceptual, type ItemConceptual } from './Conceptual'
 import { PuntoPrioridad } from './ui'
-import type { TareaLigada } from './UniversoClient'
+import type { Prioridad } from '@/lib/deadlines/routine'
+
+export interface TareaLigada { id: string; due_date: string; title: string; rama: string; prioridad: Prioridad | null }
 
 const COLORES = ['#84CC16', '#14B8A6', '#F59E0B', '#8B5CF6', '#EC4899', '#0EA5E9']
 const punteado = (e: Estado) => e === 'nueva' || e === 'idea'

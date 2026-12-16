@@ -1304,3 +1304,8 @@ body::before {
 .hc-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 999px; }
 .hc-scroll::-webkit-scrollbar-track { background: transparent; }
 
+
+/* Páginas del admin que usan todo el ancho (pantallas anchas): /admin/deadlines */
+main:has(> .admin-ancho-total) {
+  max-width: none;
+}

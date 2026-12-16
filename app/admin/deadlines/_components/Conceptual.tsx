@@ -81,7 +81,7 @@ export function Conceptual({ raiz, columnas }: { raiz: React.ReactNode; columnas
         <span aria-hidden className={`hidden lg:block w-0.5 h-6 ${linea}`} />
       </div>
 
-      <div className={`grid grid-cols-1 ${cols} gap-x-3 gap-y-6 lg:gap-y-0`}>
+      <div className={`grid grid-cols-1 ${cols} gap-x-5 gap-y-6 lg:gap-y-0`}>
         {columnas.map((c, i) => (
           <section key={c.id} aria-label={c.titulo} className="relative lg:pt-6 flex flex-col items-center max-lg:border-l-2 max-lg:border-[#2F4A00]/25 max-lg:pl-3 max-lg:ml-2">
             {/* Barra horizontal y bajada (solo escritorio) */}
@@ -89,7 +89,7 @@ export function Conceptual({ raiz, columnas }: { raiz: React.ReactNode; columnas
             <span
               aria-hidden
               className={`hidden lg:block absolute top-0 h-0.5 ${linea}`}
-              style={{ left: i === 0 ? '50%' : '-0.375rem', right: i === n - 1 ? '50%' : '-0.375rem' }}
+              style={{ left: i === 0 ? '50%' : '-0.625rem', right: i === n - 1 ? '50%' : '-0.625rem' }}
             />
             <div className="w-full rounded-[20px] p-3 text-center backdrop-blur-xl border border-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_22px_-8px_rgba(120,160,0,0.45)]" style={{ background: `linear-gradient(180deg, rgba(200,255,0,0.85), rgba(200,255,0,0.55))` }}>
               <p className="font-monument text-[13px] leading-tight text-[#0d2b0d]">{c.titulo}</p>

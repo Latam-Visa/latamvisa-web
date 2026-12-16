@@ -3,13 +3,14 @@
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Network } from 'lucide-react'
 import { HABITOS, RAMAS, type Habito } from '@/lib/deadlines/routine'
 import { addDays, diasDeLaSemana, formatEs, startOfWeek, type Fecha } from '@/lib/deadlines/dates'
 import { createTask, deleteTask, moveTask, toggleHabit, toggleTask, updateTask, type TareaInput } from '../actions'
 import { DayCard } from './DayCard'
 import { BotonHabito, HabitsGrid, claveHabito } from './HabitsGrid'
 import { NuevaTarea } from './NuevaTarea'
+import { OrdenAtaque } from './OrdenAtaque'
+import { SeccionMapa } from './SeccionMapa'
 import { TaskItem, type AccionesTarea } from './TaskItem'
 import { btnSecundario, foco, tarjeta, type Tarea } from './ui'
 
@@ -108,20 +109,10 @@ export function PlannerClient({
   }, [lunes])
 
   return (
-    <div className="max-w-[1400px] mx-auto w-full space-y-6 pb-16 font-funnel text-[#0d2b0d]">
+    <div className="admin-ancho-total w-full space-y-8 pb-16 font-funnel text-[#0d2b0d]">
       {/* 1. Encabezado */}
       <header className="space-y-3">
         <h1 className="font-monument text-2xl sm:text-3xl uppercase">Deadlines</h1>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/admin/deadlines/mapa" className={btnSecundario}>
-            <Network className="w-4 h-4" />
-            Mapa
-          </Link>
-          <Link href="/admin/deadlines/universo" className={btnSecundario}>
-            <Network className="w-4 h-4" />
-            Universo LATAM
-          </Link>
-        </div>
         <div className="flex items-center gap-3">
           <div className="flex-1 h-2 rounded-full bg-[#0d2b0d]/10 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechas} aria-label="Progreso total">
             <div className="h-full bg-[#2F4A00] motion-safe:transition-[width] motion-safe:duration-300" style={{ width: `${total ? (hechas / total) * 100 : 0}%` }} />
@@ -129,6 +120,12 @@ export function PlannerClient({
           <span className="tabular-nums text-sm font-semibold">{hechas} / {total}</span>
         </div>
       </header>
+
+      {/* Mapa: arriba */}
+      <SeccionMapa tareas={todas} hoy={hoy} marcar={acciones.toggle} />
+
+      {/* Orden de ataque */}
+      <OrdenAtaque tareas={tareas} hoy={hoy} marcar={acciones.toggle} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* 2. Hoy */}
@@ -246,7 +243,7 @@ export function PlannerClient({
       </section>
 
       {/* 6. Días */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 min-[1900px]:grid-cols-7 gap-4">
         {dias.map((d) => (
           <DayCard key={d} fecha={d} tareas={porDia.get(d) || []} esHoy={d === hoy} acciones={acciones} />
         ))}
