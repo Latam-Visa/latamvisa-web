@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { addDays, formatEs, type Fecha } from '@/lib/deadlines/dates'
 import { vidrio } from './Conceptual'
+import { CopiarClaude } from './CopiarClaude'
 import { EtiquetaRama, PuntoPrioridad, foco, type Tarea } from './ui'
 
 const ORDEN: Record<string, number> = { alta: 0, media: 1, baja: 2 }
@@ -49,6 +50,7 @@ export function OrdenAtaque({ tareas, hoy, marcar }: { tareas: Tarea[]; hoy: Fec
                     <EtiquetaRama rama={t.rama} />
                   </span>
                 </span>
+                <CopiarClaude tarea={t} variante="icono" />
                 <button
                   type="button"
                   role="checkbox"

@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { Check, MoreHorizontal } from 'lucide-react'
 import { ETIQUETA_PRIORIDAD, ETIQUETA_SLOT, PRIORIDADES, RAMAS, SLOTS } from '@/lib/deadlines/routine'
 import { formatEs } from '@/lib/deadlines/dates'
+import { CopiarClaude } from './CopiarClaude'
 import { EtiquetaRama, PuntoPrioridad, btnPeligro, btnPrimario, btnSecundario, campo, foco, type Resultado, type Tarea } from './ui'
 import type { TareaInput } from '../actions'
 
@@ -88,6 +89,7 @@ export function TaskItem({
           <button type="button" onClick={() => setMenu('borrar')} className={btnSecundario}>
             Borrar
           </button>
+          <CopiarClaude tarea={tarea} />
         </div>
       )}
 
