@@ -111,11 +111,15 @@ export function PlannerClient({
     <div className="max-w-[1400px] mx-auto w-full space-y-6 pb-16 font-funnel text-[#0d2b0d]">
       {/* 1. Encabezado */}
       <header className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="font-monument text-2xl sm:text-3xl uppercase">Deadlines</h1>
+        <h1 className="font-monument text-2xl sm:text-3xl uppercase">Deadlines</h1>
+        <div className="flex flex-wrap gap-2">
           <Link href="/admin/deadlines/mapa" className={btnSecundario}>
             <Network className="w-4 h-4" />
             Mapa
+          </Link>
+          <Link href="/admin/deadlines/universo" className={btnSecundario}>
+            <Network className="w-4 h-4" />
+            Universo LATAM
           </Link>
         </div>
         <div className="flex items-center gap-3">

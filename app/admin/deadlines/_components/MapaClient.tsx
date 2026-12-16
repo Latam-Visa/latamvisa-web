@@ -93,10 +93,13 @@ export function MapaClient({ hoy, tareas: tareasServidor }: { hoy: Fecha; tareas
       <header className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-monument text-2xl sm:text-3xl uppercase">Mapa</h1>
-          <Link href="/admin/deadlines" className={btnSecundario}>
-            <ListTodo className="w-4 h-4" />
-            Planner
-          </Link>
+          <div className="flex gap-2">
+            <Link href="/admin/deadlines" className={btnSecundario}>
+              <ListTodo className="w-4 h-4" />
+              Planner
+            </Link>
+            <Link href="/admin/deadlines/universo" className={btnSecundario}>Universo</Link>
+          </div>
         </div>
 
         {/* Nodo central */}
