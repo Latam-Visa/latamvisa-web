@@ -227,10 +227,28 @@ export async function confirmarSubida(destino: Destino, subidos: ArchivoSubido[]
     }
     // Un documento rechazado que se vuelve a subir queda "subido" para revisión.
     await supabaseAdmin.from('documentos_requeridos').update({ estado: 'subido', subido_at: ahora }).eq('id', c.doc.id)
-    await avisarAdmin(`Documento subido: ${c.doc.nombre} · ${quien}`, [
-      `${quien} subió ${subidos.length} archivo(s) en "${c.doc.nombre}".`,
-      'Quedó pendiente de revisión en el admin.',
-    ])
+    // Un solo aviso: cuando este archivo deja completos todos los documentos obligatorios
+    // (no uno por cada archivo que sube el cliente).
+    const previo = c.doc.estado
+    if (previo === 'pendiente' || previo === 'rechazado') {
+      const { data: todos } = await supabaseAdmin
+        .from('documentos_requeridos')
+        .select('obligatorio, estado')
+        .eq('cotizacion_id', c.doc.cotizacion_id)
+        .eq('prepara_latam', false)
+      const lista = todos || []
+      const obligatorios = lista.filter((d) => d.obligatorio)
+      const faltan = obligatorios.filter((d) => d.estado === 'pendiente' || d.estado === 'rechazado').length
+      if (obligatorios.length > 0 && faltan === 0) {
+        const opcionales = lista.filter((d) => !d.obligatorio)
+        const opcSubidos = opcionales.filter((d) => d.estado !== 'pendiente').length
+        await avisarAdmin(`${quien} terminó de subir sus documentos`, [
+          `${quien} ya subió los ${obligatorios.length} documentos obligatorios.`,
+          opcionales.length ? `Opcionales: ${opcSubidos} de ${opcionales.length} subidos hasta ahora.` : 'No tiene documentos opcionales en su lista.',
+          'Quedaron pendientes de revisión en el admin.',
+        ])
+      }
+    }
   } else {
     const pago = c.pago!
     const s = subidos[0]
