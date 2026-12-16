@@ -7,6 +7,8 @@ import { Check, ChevronRight, ListTodo } from 'lucide-react'
 import { AREAS, ETIQUETA_PRIORIDAD, PRIORIDADES, type Prioridad } from '@/lib/deadlines/routine'
 import { formatEs, type Fecha } from '@/lib/deadlines/dates'
 import { toggleTask } from '../actions'
+import { MapaAtomo } from './MapaAtomo'
+import { botonCristal } from './Atomo'
 import { PuntoPrioridad, btnSecundario, foco, tarjeta, type Tarea } from './ui'
 
 type Filtro = Prioridad | 'todas'
@@ -41,6 +43,7 @@ export function MapaClient({ hoy, tareas: tareasServidor }: { hoy: Fecha; tareas
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [verHechas, setVerHechas] = useState(true)
   const [detalle, setDetalle] = useState<string | null>(null)
+  const [vista, setVista] = useState<'atomo' | 'lista'>('atomo')
 
   const alternar = (k: string) =>
     setAbiertos((s) => {
@@ -113,8 +116,16 @@ export function MapaClient({ hoy, tareas: tareasServidor }: { hoy: Fecha; tareas
           </div>
         </div>
 
+        <div className="flex gap-2" role="group" aria-label="Tipo de vista">
+          {(['atomo', 'lista'] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)} className={`${botonCristal} ${vista === v ? '!from-[#E9FF7A] !to-[#C8FF00] !border-[#2F4A00]/30' : ''}`}>
+              {v === 'atomo' ? 'Átomo' : 'Lista'}
+            </button>
+          ))}
+        </div>
+
         {/* Controles */}
-        <div className="flex flex-wrap gap-2">
+        {vista === 'lista' && <div className="flex flex-wrap gap-2">
           {(['todas', ...PRIORIDADES] as Filtro[]).map((f) => (
             <button
               key={f}
@@ -134,12 +145,14 @@ export function MapaClient({ hoy, tareas: tareasServidor }: { hoy: Fecha; tareas
           </button>
           <button type="button" onClick={() => setAbiertos(new Set(todasLasClaves))} className={btnSecundario}>Expandir todo</button>
           <button type="button" onClick={() => setAbiertos(new Set())} className={btnSecundario}>Contraer todo</button>
-        </div>
+        </div>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       </header>
 
+      {vista === 'atomo' && <MapaAtomo tareas={tareas} hoy={hoy} marcar={marcar} />}
+
       {/* Árbol */}
-      <div className={tronco}>
+      {vista === 'lista' && <div className={tronco}>
         {arbol.map((a) => {
           const claveA = `a:${a.id}`
           const abiertoA = abiertos.has(claveA)
@@ -237,7 +250,7 @@ export function MapaClient({ hoy, tareas: tareasServidor }: { hoy: Fecha; tareas
             </section>
           )
         })}
-      </div>
+      </div>}
     </div>
   )
 }

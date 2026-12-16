@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { ChevronDown, ListTodo, Network } from 'lucide-react'
 import { ESENCIA, ESTADOS, NUNCA, PASOS, type Estado, type RamaUniverso } from '@/lib/universo/data'
 import { formatEs, type Fecha } from '@/lib/deadlines/dates'
+import { UniversoAtomo } from './UniversoAtomo'
+import { botonCristal } from './Atomo'
 import { PuntoPrioridad, btnSecundario, foco, tarjeta } from './ui'
 import type { Prioridad } from '@/lib/deadlines/routine'
 
@@ -35,6 +37,7 @@ export function UniversoClient({ tareas }: { tareas: TareaLigada[] }) {
   const [rama, setRama] = useState<string | null>(null)
   const [esencia, setEsencia] = useState<number | null>(null)
   const [verEsencia, setVerEsencia] = useState(false)
+  const [vista, setVista] = useState<'atomo' | 'lista'>('atomo')
 
   const estadosUsados = (Object.keys(ESTADOS) as Estado[]).filter((e) => PASOS.some((p) => p.ramas.some((r) => r.estado === e)))
   const todas = PASOS.flatMap((p) => p.ramas)
@@ -64,8 +67,18 @@ export function UniversoClient({ tareas }: { tareas: TareaLigada[] }) {
         <p className="text-sm text-white/80 mt-1">Vytěžit z nové země maximum a ukázat, co v nás Latinoameričanech je.</p>
       </section>
 
+      <div className="flex gap-2" role="group" aria-label="Tipo de vista">
+        {(['atomo', 'lista'] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)} className={`${botonCristal} ${vista === v ? '!from-[#E9FF7A] !to-[#C8FF00] !border-[#2F4A00]/30' : ''}`}>
+            {v === 'atomo' ? 'Átomo' : 'Lista'}
+          </button>
+        ))}
+      </div>
+
+      {vista === 'atomo' && <UniversoAtomo tareas={tareas} />}
+
       {/* Filtros */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
+      {vista === 'lista' && <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
         {(['todos', ...estadosUsados] as (Estado | 'todos')[]).map((e) => (
           <button
             key={e}
@@ -79,10 +92,10 @@ export function UniversoClient({ tareas }: { tareas: TareaLigada[] }) {
             {e === 'todos' ? 'Todos' : ESTADOS[e].es}
           </button>
         ))}
-      </div>
+      </div>}
 
       {/* Pasos y ramas */}
-      <div className="grid grid-cols-1 lg:grid-cols-6 gap-x-3 gap-y-5">
+      {vista === 'lista' && <div className="grid grid-cols-1 lg:grid-cols-6 gap-x-3 gap-y-5">
         {PASOS.map((p) => {
           const ramas = p.ramas.filter(ramaVisible)
           const atenuado = !pasoActivo(p.n)
@@ -155,7 +168,7 @@ export function UniversoClient({ tareas }: { tareas: TareaLigada[] }) {
             </div>
           )
         })}
-      </div>
+      </div>}
       {seleccionada && <p className="sr-only" aria-live="polite">{seleccionada.nombre} abierta</p>}
 
       {/* Cierre */}
