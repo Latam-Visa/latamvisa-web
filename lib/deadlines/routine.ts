@@ -10,6 +10,13 @@ export const RAMAS = [
   'Técnico', 'Operación', 'Legal', 'Labs', 'Cashflow', 'Producto', 'Visión',
 ] as const
 export type Rama = (typeof RAMAS)[number]
+// Orden del mapa conceptual: cada rama cuelga de un área.
+export const AREAS: { id: string; nombre: string; color: string; ramas: Rama[] }[] = [
+  { id: 'clientes', nombre: 'Clientes y ventas', color: '#4D7C0F', ramas: ['Ventas', 'Estudiantes', 'Travel'] },
+  { id: 'producto', nombre: 'Producto y web', color: '#2563EB', ramas: ['Web', 'Producto', 'Automatización', 'Técnico', 'Labs'] },
+  { id: 'marketing', nombre: 'Marketing', color: '#EA580C', ramas: ['Marketing', 'Contenido', 'Merch'] },
+  { id: 'negocio', nombre: 'Negocio', color: '#7C3AED', ramas: ['Operación', 'Legal', 'Cashflow', 'Visión'] },
+]
 export const PRIORIDADES = ['alta', 'media', 'baja'] as const
 export type Prioridad = (typeof PRIORIDADES)[number]
 export const COLOR_PRIORIDAD: Record<Prioridad, string> = { alta: '#DC2626', media: '#EA580C', baja: '#9CA3AF' }

@@ -3,6 +3,7 @@
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
+import { Network } from 'lucide-react'
 import { HABITOS, RAMAS, type Habito } from '@/lib/deadlines/routine'
 import { addDays, diasDeLaSemana, formatEs, startOfWeek, type Fecha } from '@/lib/deadlines/dates'
 import { createTask, deleteTask, moveTask, toggleHabit, toggleTask, updateTask, type TareaInput } from '../actions'
@@ -110,7 +111,13 @@ export function PlannerClient({
     <div className="max-w-[1400px] mx-auto w-full space-y-6 pb-16 font-funnel text-[#0d2b0d]">
       {/* 1. Encabezado */}
       <header className="space-y-3">
-        <h1 className="font-monument text-2xl sm:text-3xl uppercase">Deadlines</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-monument text-2xl sm:text-3xl uppercase">Deadlines</h1>
+          <Link href="/admin/deadlines/mapa" className={btnSecundario}>
+            <Network className="w-4 h-4" />
+            Mapa
+          </Link>
+        </div>
         <div className="flex items-center gap-3">
           <div className="flex-1 h-2 rounded-full bg-[#0d2b0d]/10 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechas} aria-label="Progreso total">
             <div className="h-full bg-[#2F4A00] motion-safe:transition-[width] motion-safe:duration-300" style={{ width: `${total ? (hechas / total) * 100 : 0}%` }} />
