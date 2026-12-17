@@ -36,11 +36,13 @@ export const CIUDADES_SALIDA = ['Sydney', 'Brisbane', 'Melbourne'] as const
 export type CiudadSalida = (typeof CIUDADES_SALIDA)[number]
 
 export const DESTINOS: DestinoSudamerica[] = [
-  { slug: 'chile',     nombre: 'Chile (Santiago)',          corto: 'Chile',     flag: '🇨🇱', directo: { min: 1700, max: 3400 }, europa: { min: 3000, max: 5200 } },
-  { slug: 'argentina', nombre: 'Argentina (Buenos Aires)',  corto: 'Argentina', flag: '🇦🇷', directo: { min: 1900, max: 3500 }, europa: { min: 3100, max: 5400 } },
-  { slug: 'peru',      nombre: 'Perú (Lima)',               corto: 'Perú',      flag: '🇵🇪', directo: { min: 1900, max: 3700 }, europa: { min: 3200, max: 5500 } },
-  { slug: 'brasil',    nombre: 'Brasil (São Paulo)',        corto: 'Brasil',    flag: '🇧🇷', directo: { min: 2000, max: 3800 }, europa: { min: 3300, max: 5600 } },
-  { slug: 'colombia',  nombre: 'Colombia (Bogotá)',         corto: 'Colombia',  flag: '🇨🇴', directo: { min: 2000, max: 3900 }, europa: { min: 3100, max: 5400 } },
+  // Revisión 17-dic-2026: `directo` contrastado con comparadores (Skyscanner, Kayak,
+  // aerolíneas); el máximo cubre temporada alta. `europa` NO está verificado.
+  { slug: 'chile',     nombre: 'Chile (Santiago)',          corto: 'Chile',     flag: '🇨🇱', directo: { min: 1700, max: 3800 }, europa: { min: 3000, max: 5200 } },
+  { slug: 'argentina', nombre: 'Argentina (Buenos Aires)',  corto: 'Argentina', flag: '🇦🇷', directo: { min: 1900, max: 4000 }, europa: { min: 3100, max: 5400 } },
+  { slug: 'peru',      nombre: 'Perú (Lima)',               corto: 'Perú',      flag: '🇵🇪', directo: { min: 1900, max: 4200 }, europa: { min: 3200, max: 5500 } },
+  { slug: 'brasil',    nombre: 'Brasil (São Paulo)',        corto: 'Brasil',    flag: '🇧🇷', directo: { min: 2000, max: 4300 }, europa: { min: 3300, max: 5600 } },
+  { slug: 'colombia',  nombre: 'Colombia (Bogotá)',         corto: 'Colombia',  flag: '🇨🇴', directo: { min: 2000, max: 4900 }, europa: { min: 3100, max: 5400 } },
 ]
 
 export function destinoPorSlug(slug: string): DestinoSudamerica | undefined {

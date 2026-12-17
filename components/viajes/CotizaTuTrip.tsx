@@ -135,6 +135,9 @@ export default function CotizaTuTrip() {
                     <strong>+{formatAUD(estimado.diferenciaDesde)}</strong> por persona
                   </span>
                 </div>
+                <p className="mt-3 text-xs text-[#6b7280]">
+                  Precios de referencia, no una tarifa reservada: cambian según la fecha y suelen subir en diciembre y enero.
+                </p>
 
                 {!contactoAbierto ? (
                   <button type="button" className="vx-cta vx-cta--neon mt-7" onClick={() => setContactoAbierto(true)}>

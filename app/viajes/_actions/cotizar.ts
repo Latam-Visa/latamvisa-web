@@ -85,6 +85,7 @@ export async function cotizarViaje(input: CotizarInput): Promise<CotizarResultad
       <p style="margin:18px 0 0;font-size:14px;color:#5b7187">
         Es un <strong>estimado por rango</strong> (ida y vuelta, por persona). En las próximas
         <strong>24&nbsp;horas</strong> te enviamos una cotización afinada con fechas y aerolíneas reales.
+        Son precios de referencia, no una tarifa reservada: cambian según la fecha y suelen subir en diciembre y enero.
       </p>
       <p style="margin:14px 0 0;font-size:13px;color:#8aa0b3">LATAM Travel — 1 viaje, 2 vacaciones.</p>
     </div>`

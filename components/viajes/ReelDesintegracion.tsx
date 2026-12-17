@@ -31,16 +31,13 @@ type Panel = {
   linea?: string
   esquina?: string
   hero?: boolean
-  // Precio SEMILLA "una semana en Europa" (AUD, por persona). Editable a mano;
-  // el número real lo afina el cotizador. Formato de display ya con separador.
-  semana?: string
 }
 
 const PANELES: Panel[] = [
   { src: '/viajes/clouds-hero-loop.mp4', poster: '/viajes/clouds-hero-poster.jpg', ciudad: 'España', hero: true },
-  { src: '/viajes/panels/barcelona.mp4', poster: '/viajes/panels/barcelona-poster.jpg', ciudad: 'Barcelona', pais: 'España', indice: '01', linea: 'donde el viaje empieza a sentirse', esquina: 'Gaudí · Mediterráneo', semana: '1.100' },
-  { src: '/viajes/panels/paris.mp4', poster: '/viajes/panels/paris-poster.jpg', ciudad: 'París', pais: 'Francia', indice: '02', linea: 'una escala que vale un viaje', esquina: 'Sena · Luz', semana: '1.450' },
-  { src: '/viajes/panels/niza.mp4', poster: '/viajes/panels/niza-poster.jpg', ciudad: 'Niza', pais: 'Côte d’Azur', indice: '03', linea: 'el Mediterráneo antes de volver a casa', esquina: 'Riviera · Atardecer', semana: '1.250' },
+  { src: '/viajes/panels/barcelona.mp4', poster: '/viajes/panels/barcelona-poster.jpg', ciudad: 'Barcelona', pais: 'España', indice: '01', linea: 'donde el viaje empieza a sentirse', esquina: 'Gaudí · Mediterráneo' },
+  { src: '/viajes/panels/paris.mp4', poster: '/viajes/panels/paris-poster.jpg', ciudad: 'París', pais: 'Francia', indice: '02', linea: 'una escala que vale un viaje', esquina: 'Sena · Luz' },
+  { src: '/viajes/panels/niza.mp4', poster: '/viajes/panels/niza-poster.jpg', ciudad: 'Niza', pais: 'Côte d’Azur', indice: '03', linea: 'el Mediterráneo antes de volver a casa', esquina: 'Riviera · Atardecer' },
 ]
 
 export default function ReelDesintegracion() {
@@ -324,7 +321,7 @@ export default function ReelDesintegracion() {
                     }`}
                   >
                     <span className="font-['PPMonumentExtended'] text-[9px] font-light uppercase tracking-[0.2em] text-white sm:text-[10px]">
-                      Ver precio
+                      Cotizar
                     </span>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-[#1C7AE5]" aria-hidden>
                       <path d="M12 19V5M6 11l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
@@ -373,17 +370,13 @@ export default function ReelDesintegracion() {
                     </button>
 
                     <p className="max-w-[20ch] font-['PPMonumentExtended'] text-base font-light leading-snug text-white [text-shadow:0_1px_12px_rgba(0,0,0,0.6)] sm:text-lg md:text-xl">
-                      ¿Una semana en Europa por{' '}
-                      <span className="whitespace-nowrap rounded-md bg-[#1C7AE5] px-2 py-0.5 font-normal text-white">
-                        ${v.semana}
-                      </span>
-                      ?
+                      ¿Una semana en Europa?
                     </p>
                     <p className="font-['PPMonumentExtended'] text-[10px] font-light uppercase tracking-[0.25em] text-white/80 sm:text-[11px]">
                       Cotiza con nosotros
                     </p>
                     <a
-                      href={whatsappHref(`Hola! Vi ${v.ciudad} en la web — ¿una semana en Europa por ~$${v.semana}? Quiero cotizar mi Euro Trip.`)}
+                      href={whatsappHref(`Hola! Vi ${v.ciudad} en la web y quiero cotizar una semana en Europa en mi Euro Trip.`)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl bg-[#1C7AE5] font-['PPMonumentExtended'] text-[13px] font-bold uppercase tracking-[0.06em] text-white transition-transform active:scale-[0.98] sm:w-auto sm:self-start sm:px-8"
