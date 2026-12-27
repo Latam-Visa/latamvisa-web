@@ -24,14 +24,14 @@ export const puedeOir = () => typeof window !== 'undefined' && clase() !== null
 export type FinEscucha = { texto: string } | { error: 'permiso' | 'silencio' | 'falla' }
 
 // Oye UNA intervención. Devuelve cómo cancelarla.
-export function escuchar(alOir: (parcial: string) => void, alTerminar: (f: FinEscucha) => void): () => void {
+export function escuchar(alOir: (parcial: string) => void, alTerminar: (f: FinEscucha) => void, idioma = 'es-CO'): () => void {
   const C = clase()
   if (!C) {
     alTerminar({ error: 'falla' })
     return () => {}
   }
   const r = new C()
-  r.lang = 'es-CO'
+  r.lang = idioma
   r.continuous = false
   r.interimResults = true
   let texto = ''
@@ -65,15 +65,21 @@ export function escuchar(alOir: (parcial: string) => void, alTerminar: (f: FinEs
 }
 
 const ORDEN = ['es-CO', 'es-US', 'es-MX', 'es-419', 'es']
+// La Previa ensaya con acento australiano primero.
+const ORDEN_INGLES = ['en-AU', 'en-NZ', 'en-GB', 'en-US', 'en']
 
-export function vocesEspanol(): SpeechSynthesisVoice[] {
+export const vocesEspanol = () => voces(ORDEN)
+export const vocesIngles = () => voces(ORDEN_INGLES)
+
+function voces(orden: string[]): SpeechSynthesisVoice[] {
   if (typeof window === 'undefined' || !window.speechSynthesis) return []
+  const base = orden[orden.length - 1]
   const rango = (v: SpeechSynthesisVoice) => {
     const l = v.lang.replace('_', '-')
-    const i = ORDEN.findIndex((o) => l === o || (o === 'es' && l.startsWith('es')))
+    const i = orden.findIndex((o) => l === o || (o === base && l.startsWith(base)))
     return i * 2 + (/natural|premium|enhanced|mejorada|google/i.test(v.name) ? 0 : 1)
   }
-  return speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('es')).sort((a, b) => rango(a) - rango(b))
+  return speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(base)).sort((a, b) => rango(a) - rango(b))
 }
 
 // iPhone solo deja hablar si la primera voz sale de un toque.
@@ -86,12 +92,12 @@ export function despertarVoz() {
 }
 
 // Dice el texto frase por frase. Devuelve cómo callarla.
-export function hablar(texto: string, nombreVoz: string | null, alTerminar: () => void): () => void {
+export function hablar(texto: string, nombreVoz: string | null, alTerminar: () => void, opciones: { ingles?: boolean; velocidad?: number } = {}): () => void {
   let vivo = true
   let reloj: ReturnType<typeof setTimeout> | undefined
   const frases = enFrases(texto)
-  const voces = vocesEspanol()
-  const voz = voces.find((v) => v.name === nombreVoz) ?? voces[0]
+  const disponibles = opciones.ingles ? vocesIngles() : vocesEspanol()
+  const voz = disponibles.find((v) => v.name === nombreVoz) ?? disponibles[0]
 
   const decir = (i: number) => {
     if (!vivo) return
@@ -101,9 +107,9 @@ export function hablar(texto: string, nombreVoz: string | null, alTerminar: () =
       return
     }
     const u = new SpeechSynthesisUtterance(frases[i])
-    u.lang = voz?.lang ?? 'es-MX'
+    u.lang = voz?.lang ?? (opciones.ingles ? 'en-AU' : 'es-MX')
     if (voz) u.voice = voz
-    u.rate = 1.05
+    u.rate = opciones.velocidad ?? 1.05
     let paso = false
     const seguir = () => {
       if (paso) return
@@ -114,7 +120,7 @@ export function hablar(texto: string, nombreVoz: string | null, alTerminar: () =
     u.onend = seguir
     u.onerror = seguir
     // Algunos navegadores nunca avisan que terminaron.
-    reloj = setTimeout(seguir, 4000 + frases[i].length * 130)
+    reloj = setTimeout(seguir, 4000 + (frases[i].length * 130) / Math.min(1, u.rate))
     speechSynthesis.speak(u)
   }
   decir(0)
