@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ClipboardList, Lightbulb, Languages, Receipt, CalendarClock, CalendarCheck2, GraduationCap, CalendarRange, Handshake, MessagesSquare, ArrowRight, type LucideIcon } from 'lucide-react'
+import { ClipboardList, Lightbulb, Languages, Receipt, CalendarClock, CalendarCheck2, GraduationCap, CalendarRange, Handshake, MessagesSquare, Phone, ArrowRight, type LucideIcon } from 'lucide-react'
 
 const Antigravity = dynamic(() => import('@/components/Antigravity'), { ssr: false })
 
@@ -47,6 +47,12 @@ interface HubCardData {
 
 export function AdminHomeHub({ solicitudesCount, ideasPendingCount, traduccionesCount, cotizacionesPendientesCount, cotizacionesEstudioCount, staffingGapsCount, reagendamientosCount, clientesWhatsappCount, deadlines }: AdminHomeHubProps) {
   const cards: HubCardData[] = [
+    {
+      href: '/admin/asistente',
+      icon: Phone,
+      title: 'Llamar a Vale',
+      subtitle: 'Tu asistente de voz: te cuenta qué está pendiente y deja tareas y borradores listos',
+    },
     {
       href: '/admin/solicitudes',
       icon: ClipboardList,
