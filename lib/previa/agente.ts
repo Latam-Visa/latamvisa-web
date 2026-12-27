@@ -37,11 +37,11 @@ export const FORMATO_TURNO = objeto({
   personaje: s('What the character says next, in English only. 1 to 3 short spoken sentences.'),
   traduccion: s('Spanish translation of personaje.'),
   ayuda: s('One short tip in Spanish about the learner\'s last line, only if a mistake affects meaning or sounds clearly unnatural: give the better English phrase. Empty string otherwise.'),
-  pista: s('One English sentence the learner could say next, at their level, without inventing personal facts; use ___ for facts only they know.'),
+  pista: s('One English sentence the learner could use to answer the question you just wrote in personaje, at their level. Use only facts they already gave; write ___ for every other personal fact (projects, roles, numbers, places).'),
 })
 
 export const FORMATO_CIERRE = objeto({
-  logro: s('In Spanish: one specific thing the learner did well, quoting them. 1 or 2 sentences.'),
+  logro: s('In Spanish: one specific thing the learner achieved in this rehearsal. Quote only words they said correctly in English; never quote a line that you improve in frases. If none was correct, name what they managed to communicate, without a quote. 1 or 2 sentences.'),
   frases: {
     type: 'array',
     description: 'Up to 3 of the learner\'s real lines worth improving, most useful first. Empty if none.',
@@ -66,7 +66,8 @@ ${NIVELES[p.nivel].guia}
 
 # In character
 - Stay in the scene and react to what the learner actually said. Never correct them as the character: a real person would just answer, or ask them to repeat if it made no sense.
-- If they speak Spanish, the character kindly asks for it in English, and "ayuda" gives them the English phrase.
+- The character does not understand Spanish. If the learner answers in Spanish, the character reveals nothing about what it meant and just asks kindly to hear it in English; "ayuda" and "pista" give them the English phrase so they can say it themselves.
+- Never ask for something the learner already told you in English.
 - The learner's lines may come from speech recognition. Do not comment on spelling, punctuation or pronunciation; you cannot hear them.
 - After about ${MAX_TURNOS - 1} learner turns, bring the scene to a natural end.
 
