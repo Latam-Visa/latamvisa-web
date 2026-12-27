@@ -1,5 +1,9 @@
 import localFont from 'next/font/local'
-import { Playball, Cormorant_Garamond, Archivo_Black } from 'next/font/google'
+
+/* Playball, Cormorant Garamond y Archivo Black son fuentes de Google (licencia
+   OFL) guardadas en public/fonts/google, corte latin. No se usan con
+   next/font/google porque Next 14.2.5 rompe el build de Vercel cuando Google
+   responde con enlaces de fuente sin extensión. */
 
 /* Display de la campaña: PPMonumentCondensed, el corte estrecho de la propia
    tipografía de marca. Los archivos ya estaban en public/fonts/PPMonument
@@ -29,8 +33,8 @@ export const viajesDisplay = localFont({
 
    Va en caja mixta a propósito: una script en MAYÚSCULAS pierde los enlaces
    entre letras, que es justo lo que la hace legible. */
-export const viajesScript = Playball({
-  subsets: ['latin'],
+export const viajesScript = localFont({
+  src: '../../public/fonts/google/Playball-latin.woff2',
   weight: '400',
   variable: '--font-viajes-script',
   display: 'swap',
@@ -38,9 +42,10 @@ export const viajesScript = Playball({
 
 /* Serif editorial del hero (estilo "Travel Sensations"): un título mediano y
    elegante sobre el video de fondo, en mayúsculas y con tracking amplio. */
-export const viajesSerif = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
+export const viajesSerif = localFont({
+  src: '../../public/fonts/google/CormorantGaramond-latin.woff2',
+  weight: '300 700',
+  adjustFontFallback: 'Times New Roman',
   variable: '--font-viajes-serif',
   display: 'swap',
 })
@@ -49,8 +54,8 @@ export const viajesSerif = Cormorant_Garamond({
    pesada y compacta. Archivo Black solo trae un peso (400, ya de por sí muy
    grueso). Va en crema (#F3EBA8) sobre el video, con el tracking apretado
    a -4% para ese look macizo. */
-export const viajesBlack = Archivo_Black({
-  subsets: ['latin'],
+export const viajesBlack = localFont({
+  src: '../../public/fonts/google/ArchivoBlack-latin.woff2',
   weight: '400',
   variable: '--font-viajes-black',
   display: 'swap',

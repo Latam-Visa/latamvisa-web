@@ -2,12 +2,16 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Inter } from 'next/font/google'
+import localFont from 'next/font/local'
 import { Plane, ChevronRight, ChevronLeft, CheckCircle2, ArrowRight, ShieldAlert } from 'lucide-react'
 
 import { allCountries } from '@/lib/countries'
 
-const inter = Inter({ subsets: ['latin'] })
+const inter = localFont({
+  src: '../public/fonts/google/Inter-latin.woff2',
+  weight: '100 900',
+  display: 'swap',
+})
 
 const visaOptions = [
   'USA (B1/B2, F1, J1, etc.)',
