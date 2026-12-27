@@ -54,8 +54,8 @@ export function PreviaClient() {
     }
   }, [])
   useEffect(() => {
-    final.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [lineas, cargando])
+    final.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [lineas, cargando, verPista])
 
   const decir = (t: string, velocidad = nivel === 'arrancando' ? 0.8 : 0.95) => {
     callar.current?.()
@@ -260,8 +260,8 @@ export function PreviaClient() {
       )}
 
       {escena && !cierre && (
-        <main className="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-2xl flex-col px-5">
-          <div className="flex-1 space-y-4 py-6" aria-live="polite">
+        <main className="mx-auto flex h-[calc(100dvh-3.5rem-1px)] max-w-2xl flex-col">
+          <div data-lenis-prevent className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-6" aria-live="polite">
             <h1 className="text-lg font-semibold">{actual?.titulo ?? situacion}</h1>
             {lineas.map((l, i) =>
               l.de === 'personaje' ? (
@@ -298,10 +298,10 @@ export function PreviaClient() {
                 <RotateCcw className="h-4 w-4" /> Intentar otra vez
               </button>
             )}
-            <div ref={final} className="scroll-mb-72" />
+            <div ref={final} />
           </div>
 
-          <div className="sticky bottom-0 -mx-5 space-y-3 border-t border-[#0d2b0d]/10 bg-[#ECEEE8] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+          <div className="shrink-0 space-y-3 border-t border-[#0d2b0d]/10 bg-[#ECEEE8] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
             {verPista && pista && (
               <p className="rounded-xl bg-[#F2FBDD] px-4 py-3 text-sm">
                 Puedes decir: <span lang="en" className="font-semibold">{pista}</span>
