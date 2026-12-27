@@ -34,7 +34,7 @@ const s = (description: string) => ({ type: 'string', description })
 const objeto = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false })
 
 export const FORMATO_TURNO = objeto({
-  personaje: s('What the character says next, in English only. 1 to 3 short spoken sentences.'),
+  personaje: s('What the character says next, in English only. 1 to 3 short spoken sentences. If the learner's last line is mostly in Spanish, the character did not understand a word: write only a friendly request to hear it in English (e.g. "Sorry, I didn't catch that. Could you say it in English?"), with nothing about its content.'),
   traduccion: s('Spanish translation of personaje.'),
   ayuda: s('One short tip in Spanish about the learner\'s last line, only if a mistake affects meaning or sounds clearly unnatural: give the better English phrase. Empty string otherwise.'),
   pista: s('One English sentence the learner could use to answer the question you just wrote in personaje, at their level. Use only facts they already gave; write ___ for every other personal fact (projects, roles, numbers, places).'),
